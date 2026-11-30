@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "user_id": {
+      "title": "User Id",
+      "type": "string"
+    },
+    "skills": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Skills",
+      "type": "array"
+    },
+    "hours_per_week": {
+      "title": "Hours Per Week",
+      "type": "integer"
+    },
+    "weeks_available": {
+      "title": "Weeks Available",
+      "type": "integer"
+    },
+    "team_size": {
+      "title": "Team Size",
+      "type": "integer"
+    },
+    "compute": {
+      "title": "Compute",
+      "type": "string"
+    },
+    "goal": {
+      "title": "Goal",
+      "type": "string"
+    },
+    "interests": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Interests",
+      "type": "array"
+    }
+  },
+  "required": [
+    "user_id",
+    "skills",
+    "hours_per_week",
+    "weeks_available",
+    "team_size",
+    "compute",
+    "goal",
+    "interests"
+  ],
+  "title": "StudentProfile",
+  "type": "object"
+}

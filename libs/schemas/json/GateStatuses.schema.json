@@ -1,0 +1,45 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "evidence": {
+      "enum": [
+        "pass",
+        "fail"
+      ],
+      "title": "Evidence",
+      "type": "string"
+    },
+    "feasibility": {
+      "enum": [
+        "pass",
+        "fail"
+      ],
+      "title": "Feasibility",
+      "type": "string"
+    },
+    "risk": {
+      "enum": [
+        "pass",
+        "fail"
+      ],
+      "title": "Risk",
+      "type": "string"
+    },
+    "duplicate": {
+      "enum": [
+        "pass",
+        "fail"
+      ],
+      "title": "Duplicate",
+      "type": "string"
+    }
+  },
+  "required": [
+    "evidence",
+    "feasibility",
+    "risk",
+    "duplicate"
+  ],
+  "title": "GateStatuses",
+  "type": "object"
+}

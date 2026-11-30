@@ -1,0 +1,19 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "runs": {
+      "title": "Runs",
+      "type": "integer"
+    },
+    "flipped": {
+      "title": "Flipped",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "runs",
+    "flipped"
+  ],
+  "title": "Sensitivity",
+  "type": "object"
+}

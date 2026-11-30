@@ -1,3 +1,4 @@
 | Date | Tool | What you asked for | What you changed | Why |
 | --- | --- | --- | --- | --- |
 | 2026-11-30 | Codex | Bootstrap the repository in `D:\SCD\scdproject`, extract the supplied specifications, and create the requested tracking documents and layout. | Created the repository scaffold, generated the two text files with `pdftotext -layout`, added the requirements checklist and handoff documents. | Make the assignment requirements and project setup trackable before implementation. |
+| 2026-11-30 | Codex | Add shared Pydantic schemas, endpoint contracts, JSON Schema exports, and requested validation tests. | Added six core models, endpoint models, schema export files, pinned installed dependencies, tests, and documented fields inferred from Guide §3. | Validate cross-module JSON against the Guide and Project verdict constraints. |

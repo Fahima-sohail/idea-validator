@@ -1,0 +1,24 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "engine": {
+      "title": "Engine",
+      "type": "string"
+    },
+    "rubrics": {
+      "title": "Rubrics",
+      "type": "string"
+    },
+    "profile_weights": {
+      "title": "Profile Weights",
+      "type": "string"
+    }
+  },
+  "required": [
+    "engine",
+    "rubrics",
+    "profile_weights"
+  ],
+  "title": "VerdictVersions",
+  "type": "object"
+}

@@ -1,0 +1,19 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "claim": {
+      "title": "Claim",
+      "type": "string"
+    },
+    "supported": {
+      "title": "Supported",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "claim",
+    "supported"
+  ],
+  "title": "ClaimResult",
+  "type": "object"
+}

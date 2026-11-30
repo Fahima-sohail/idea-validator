@@ -1,0 +1,37 @@
+{
+  "$defs": {
+    "VerdictValue": {
+      "enum": [
+        "GO",
+        "PIVOT",
+        "NO-GO",
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "title": "VerdictValue",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "change": {
+      "title": "Change",
+      "type": "string"
+    },
+    "new_score": {
+      "maximum": 100,
+      "minimum": 0,
+      "title": "New Score",
+      "type": "number"
+    },
+    "new_verdict": {
+      "$ref": "#/$defs/VerdictValue"
+    }
+  },
+  "required": [
+    "change",
+    "new_score",
+    "new_verdict"
+  ],
+  "title": "WhatWouldMakeGo",
+  "type": "object"
+}

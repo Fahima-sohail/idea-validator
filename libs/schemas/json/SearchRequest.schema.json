@@ -1,0 +1,20 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "query": {
+      "title": "Query",
+      "type": "string"
+    },
+    "filters": {
+      "additionalProperties": true,
+      "title": "Filters",
+      "type": "object"
+    }
+  },
+  "required": [
+    "query",
+    "filters"
+  ],
+  "title": "SearchRequest",
+  "type": "object"
+}
