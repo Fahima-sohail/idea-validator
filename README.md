@@ -1,7 +1,31 @@
 # Idea Generator with Go / No-Go
 
-This repository is the CS4032 semester project: an interactive system for discovering and validating project ideas. The course requirements are preserved in [`docs/spec/Project.md`](docs/spec/Project.md) and [`docs/spec/Guide.md`](docs/spec/Guide.md), with the original PDFs beside them.
+STUB: README skeleton. Fill in the verified setup and usage instructions as implementation lands.
 
-[`docs/PROJECT_SCOPE.md`](docs/PROJECT_SCOPE.md) records the Person 1 and Person 2 ownership split supplied by the student. That split assigns work; it does not replace the course specification.
+## Overview
 
-Implementation has not started in this bootstrap change. Add implementation instructions in follow-up tasks and keep assumptions, open questions, and stubs documented as required by [`AGENTS.md`](AGENTS.md).
+STUB: Describe the product and supported workflows.
+
+## Architecture
+
+STUB: Add the verified architecture and module links.
+
+## Requirements
+
+STUB: List tested runtime and tool requirements.
+
+## Configuration
+
+See `.env.example` for setting names. Provide values through the environment; never commit secrets.
+
+## Setup and Run
+
+STUB: Add commands after the application and local services are implemented.
+
+## Testing
+
+STUB: Add verified test commands and output.
+
+## Deployment
+
+STUB: Add deployment instructions when the platform work is ready.

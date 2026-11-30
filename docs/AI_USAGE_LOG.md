@@ -1,5 +1,3 @@
-# AI Usage Log
-
-| Date | Tool | What was requested | What changed | Why |
+| Date | Tool | What you asked for | What you changed | Why |
 | --- | --- | --- | --- | --- |
-| 2026-11-30 | Codex | Set up the SCD project repository context, keep the supplied course instructions distinct from the student's Person 1/Person 2 split, and prepare for follow-up implementation prompts. | Added the repository instructions, original course PDFs and page-by-page text extractions, a README, and this scope note. | Preserve the course sources and make ownership and laptop/platform constraints clear before implementation. |
+| 2026-11-30 | Codex | Bootstrap the repository in `D:\SCD\scdproject`, extract the supplied specifications, and create the requested tracking documents and layout. | Created the repository scaffold, generated the two text files with `pdftotext -layout`, added the requirements checklist and handoff documents. | Make the assignment requirements and project setup trackable before implementation. |
