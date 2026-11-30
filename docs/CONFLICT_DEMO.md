@@ -4,7 +4,7 @@ This file is the shared starting point for the intentional conflict in Guide §4
 
 ## Conflict target
 
-The demo resolution is intentionally undecided.
+The demo resolution prioritizes user demand before implementation scope.
 
 ## Context
 
