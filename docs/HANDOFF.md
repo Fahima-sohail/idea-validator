@@ -21,7 +21,8 @@
 
 ## Known bugs
 
-Tests are under `tests/`; see the task handoff for the latest run output.
+- M9/M12 calls to M6 cannot be exercised end to end until the M6 service exists in this checkout.
+- M12 above-budget approvals are not durable yet; process restart clears pending decisions.
 
 ## Next steps
 
