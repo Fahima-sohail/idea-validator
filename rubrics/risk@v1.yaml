@@ -1,0 +1,14 @@
+dimension: risk
+version: 1
+scale: 0-5
+anchors:
+  0: "A severe legal, privacy, safety, or platform-dependency concern is evidenced."
+  1: "A substantial unresolved legal, privacy, safety, or platform-dependency concern exists."
+  2: "Material risks are present and mitigation is uncertain."
+  3: "Some risks exist and appear manageable."
+  4: "No major concern is evidenced; remaining risks appear limited."
+  5: "No legal, privacy, safety, or platform-dependency concern is evidenced."
+features: [legal_risk_flags, privacy_risk_flags, safety_risk_flags, platform_dependency_flags]
+output_schema: [score, confidence, evidence_ids, reason]
+# STUB: Worked examples need real M6 card IDs and quotes; this bootstrap checkout has no M6 database or raw cards.
+examples: []

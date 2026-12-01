@@ -1,0 +1,14 @@
+dimension: competition
+version: 1
+scale: 0-5
+anchors:
+  0: "Direct competitors are numerous and strongly established for the same users and problem."
+  1: "Several strong direct competitors leave little visible room."
+  2: "Competition is substantial; remaining space is unclear."
+  3: "Some direct competition exists, with a plausible underserved segment."
+  4: "Few direct competitors serve the same users and problem well."
+  5: "Few or weak direct competitors address the same users and problem."
+features: [n_sources, n_platforms, direct_competitor_count]
+output_schema: [score, confidence, evidence_ids, reason]
+# STUB: Worked examples need real M6 card IDs and quotes; this bootstrap checkout has no M6 database or raw cards.
+examples: []

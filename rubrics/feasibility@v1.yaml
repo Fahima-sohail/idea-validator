@@ -1,0 +1,14 @@
+dimension: feasibility
+version: 1
+scale: 0-5
+anchors:
+  0: "The work clearly exceeds the student's stated time, skills, or compute."
+  1: "Major stated constraints make completion unlikely."
+  2: "Material gaps in time, skills, or compute remain."
+  3: "The project appears possible, with notable constraints to manage."
+  4: "The project fits the stated time, skills, and compute with some margin."
+  5: "The project fits the student's hours, skills, and compute with margin."
+features: [available_hours, team_size, skill_overlap, compute]
+output_schema: [score, confidence, evidence_ids, reason]
+# STUB: Worked examples need real M6 card IDs and quotes; this bootstrap checkout has no M6 database or raw cards.
+examples: []
