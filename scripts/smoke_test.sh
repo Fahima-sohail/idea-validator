@@ -6,7 +6,7 @@ failures=0
 
 for service in "${services[@]}"; do
   for path in /health /ready; do
-    if output=$(docker compose exec -T "$service" python -c 'import sys,urllib.request; r=urllib.request.urlopen("http://127.0.0.1:8000"+sys.argv[1],timeout=3); print("HTTP",r.status)' "$path" 2>&1); then
+    if output=$(docker compose exec -T "$service" python -c "import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8000${path}',timeout=3); print('HTTP',r.status)" 2>&1); then
       printf '%-14s %-7s %s\n' "$service" "$path" "$output"
     else
       printf '%-14s %-7s FAIL %s\n' "$service" "$path" "$(echo "$output" | tail -n 1)"

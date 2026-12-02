@@ -25,7 +25,7 @@ services:
       CRITIC_BASE_URL: http://critic:8000
       VERDICT_BASE_URL: http://verdict:8000
     ports: ["8000:8000"]
-    volumes: ["gateway-data:/app/data"]
+    volumes: ["gateway-data-v2:/app/data"]
   ui:
     image: idea-validator/ui:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/ui/Dockerfile }
@@ -100,9 +100,9 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
       TRACE_DIR: /app/traces
       AGENTOPS_CONFIG_PATH: /app/config/agentops.yaml
-    volumes: ["traces-data:/app/traces"]
+    volumes: ["traces-data-v2:/app/traces"]
 volumes:
   postgres-data:
   redis-data:
-  gateway-data:
-  traces-data:
+  gateway-data-v2:
+  traces-data-v2:

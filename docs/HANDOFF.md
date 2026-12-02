@@ -27,7 +27,8 @@
 - Merge the required M2–M13 branches, align the gateway contracts with actual M11/M2 responses, then run `docs/UI_CHECKLIST.md` against Compose.
 - Add persistent approval and answer-resume workflows, detailed verdict card presentation, and complete the two-idea comparison.
 - `feat/docker` adds Dockerfiles and Compose. Six module images remain `STUB:` containers (M2, M4, M5, M6, M7, M11); replace them before treating Compose readiness or a Validate run as successful.
-- Docker Desktop became reachable with elevated tool access; Compose configuration validated and all 14 image builds succeeded. Record the commit-tagged sizes and smoke output in the handoff after the final build/run.
+- Docker Desktop became reachable with elevated tool access; Compose configuration validated and all 14 images built. `psycopg[binary]` and writable volume ownership were fixed after runtime smoke checks. See `docs/docker.md` for observed image sizes and real smoke output.
+- The synthetic smoke Validate returned run id `run_9cc76f44780f437faf16d722d8f142b1`, status `failed`, and no verdict. M13 budget preflight returns 503 until positive caps are chosen; the six module stubs also prevent actual end-to-end validation.
 
 ## What works
 

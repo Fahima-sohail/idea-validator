@@ -3,7 +3,7 @@ WORKDIR /app
 COPY services/gateway/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 FROM python:3.12-slim
-RUN useradd -m app
+RUN useradd -m app && mkdir -p /app/data && chown -R app:app /app/data
 WORKDIR /app
 COPY --from=build /install /usr/local
 COPY libs/ ./libs/
