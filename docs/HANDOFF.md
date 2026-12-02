@@ -28,7 +28,7 @@
 - Add persistent approval and answer-resume workflows, detailed verdict card presentation, and complete the two-idea comparison.
 - `feat/docker` adds Dockerfiles and Compose. Six module images remain `STUB:` containers (M2, M4, M5, M6, M7, M11); replace them before treating Compose readiness or a Validate run as successful.
 - Docker Desktop became reachable with elevated tool access; Compose configuration validated and all 14 images built. `psycopg[binary]` and writable volume ownership were fixed after runtime smoke checks. See `docs/docker.md` for observed image sizes and real smoke output.
-- The synthetic smoke Validate returned run id `run_a0ecbd43af2a4821913d62f3807f04b7`, status `failed`, and no verdict. M13 budget preflight returns 503 until positive caps are chosen; the six module stubs also prevent actual end-to-end validation.
+- The latest synthetic smoke Validate returned run id `run_6f07eeb0fa134fb9899405c2a8841eed`, status `failed`, and no verdict. M13 budget preflight returns 503 until positive caps are chosen; the six module stubs also prevent actual end-to-end validation.
 
 ## What works
 
