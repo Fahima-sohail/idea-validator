@@ -4,7 +4,8 @@ from .models import (
     CriticInputRequest, CriticInputResponse, DimensionScore,
     EvidenceItem, IdeaCard, ScoreAbstention, ScoreRequest, StudentProfile,
     TraceRecord, ClarifyingQuestion, ValidateRunRequest, ValidateRunResponse,
-    ValidateVersion2Request, RunBudgetCheckRequest, RunBudgetCheckResponse,
+    ValidateVersion2Request, IdeaProposal, DiscoverRequest, DiscoverResponse,
+    RunBudgetCheckRequest, RunBudgetCheckResponse,
     ValidationRequest, ValidationResponse,
 )
 
@@ -16,6 +17,7 @@ __all__ = [
     "ScoreRequest", "StudentProfile",
     "TraceRecord", "ClarifyingQuestion", "ValidateRunRequest", "ValidateRunResponse",
     "ValidateVersion2Request",
+    "IdeaProposal", "DiscoverRequest", "DiscoverResponse",
     "RunBudgetCheckRequest", "RunBudgetCheckResponse",
     "ValidationRequest", "ValidationResponse",
 ]

@@ -80,18 +80,13 @@ async def retry_call(
     raise last_error or RuntimeError("call failed")
 
 
-class SkepticStub:
-    """STUB: M8 Skeptic is implemented on feat/ideation."""
-
-    async def challenge(self, idea: IdeaCard, evidence: list[EvidenceItem]) -> list[dict[str, Any]]:
-        return []
-
-
 class ValidateWorkflow:
-    def __init__(self, services: Any, budget_check: Callable[..., Any] | None = None, skeptic: Any | None = None):
+    def __init__(self, services: Any, budget_check: Callable[..., Any] | None = None, skeptic: Any = None):
+        if skeptic is None:
+            raise ValueError("M8 Skeptic agent is required")
         self.services = services
         self.budget_check = budget_check
-        self.skeptic = skeptic or SkepticStub()
+        self.skeptic = skeptic
         self.snapshots: dict[str, WorkflowSnapshot] = {}
         self._step_id = 0
         self._parent_step: int | None = None
@@ -111,6 +106,7 @@ class ValidateWorkflow:
                      output_data: Any, *, retries: int = 0, latency_ms: int = 0,
                      error: str | None = None, signals: list[str] | None = None,
                      cache_hit: bool = False,
+                     prompt_versions: dict[str, str] | None = None,
                      pages: int = 0, tokens_in: int = 0, tokens_out: int = 0,
                      cost_usd: float = 0.0) -> None:
         self._step_id += 1
@@ -120,7 +116,7 @@ class ValidateWorkflow:
             tokens_in=tokens_in, tokens_out=tokens_out, cost_usd=cost_usd,
             latency_ms=latency_ms, retries=retries, cache_hit=cache_hit,
             error=error, ts=datetime.now(timezone.utc).isoformat(), pages=pages,
-            signals=signals or [],
+            signals=signals or [], prompt_versions=prompt_versions or {},
         )
         await retry_call(lambda: self.services.trace(record), timeout_seconds=5, retries=1)
         self._run_cost += cost_usd
@@ -144,6 +140,7 @@ class ValidateWorkflow:
             raise
         elapsed = int((time.perf_counter() - started) * 1000)
         result_data = result.model_dump(mode="json") if hasattr(result, "model_dump") else result
+        prompt_versions = getattr(self.skeptic, "prompt_versions", {}) if agent == "skeptic" else {}
         pages_used = int(result_data.get("pages", pages)) if isinstance(result_data, dict) else pages
         usage = result_data.get("usage", {}) if isinstance(result_data, dict) else {}
         signals = []
@@ -156,15 +153,17 @@ class ValidateWorkflow:
                           tokens_in=int(usage.get("tokens_in", 0)),
                           tokens_out=int(usage.get("tokens_out", 0)),
                           cost_usd=float(usage.get("cost_usd", 0)), signals=signals,
-                          cache_hit=bool(result_data.get("cache_hit", False)) if isinstance(result_data, dict) else False)
+                          cache_hit=bool(result_data.get("cache_hit", False)) if isinstance(result_data, dict) else False,
+                          prompt_versions=prompt_versions)
         return result
 
     async def run(self, idea: IdeaCard, profile: StudentProfile, *, run_id: str | None = None,
                   questions: list[dict[str, Any]] | None = None,
-                  verdict_config: dict[str, Any] | None = None) -> WorkflowResult:
+                  verdict_config: dict[str, Any] | None = None,
+                  starting_step_id: int = 1, parent_step: int | None = None) -> WorkflowResult:
         self._run_id = run_id or f"run_{uuid4().hex}"
-        self._step_id = 0
-        self._parent_step = None
+        self._step_id = starting_step_id - 1
+        self._parent_step = parent_step
         self._retries = 0
         self._run_cost = 0.0
         self._snapshot = WorkflowSnapshot(self._run_id, idea, profile)

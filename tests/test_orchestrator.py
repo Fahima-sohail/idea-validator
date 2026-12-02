@@ -55,12 +55,18 @@ def test_timeout_is_retried_once():
 
 def test_budget_stop_returns_approval_question():
     class Services:
-        async def trace(self, record): pass
+        def __init__(self): self.records = []
+        async def trace(self, record): self.records.append(record)
         async def retrieve_evidence(self, request): raise AssertionError("must stop before call")
-    workflow = ValidateWorkflow(Services(), budget_check=lambda *args, **kwargs: False)
-    result = asyncio.run(workflow.run(idea(), profile(), run_id="run1"))
+    class Skeptic:
+        async def challenge(self, idea, evidence): return []
+    services = Services()
+    workflow = ValidateWorkflow(services, budget_check=lambda *args, **kwargs: False, skeptic=Skeptic())
+    result = asyncio.run(workflow.run(idea(), profile(), run_id="run1", starting_step_id=6, parent_step=5))
     assert result.status == "awaiting_approval", result.error
     assert result.question
+    assert services.records[0].step_id == 6
+    assert services.records[0].parent_step == 5
 
 
 def test_version_two_reruns_only_downstream_of_changed_inputs():

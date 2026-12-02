@@ -8,9 +8,15 @@ from fastapi import FastAPI, HTTPException
 from libs.schemas import ValidateRunRequest, ValidateRunResponse, ValidateVersion2Request
 from services.orchestrator.clients import HttpWorkflowServices
 from services.orchestrator.core import ValidateWorkflow
+from services.ideation.agents import Skeptic
+from services.ideation.prompts import PromptRegistry
+from services.ideation.replay import HostedPromptRunner
 
 app = FastAPI(title="M3 orchestrator")
-workflow = ValidateWorkflow(HttpWorkflowServices())
+workflow = ValidateWorkflow(
+    HttpWorkflowServices(),
+    skeptic=Skeptic(HostedPromptRunner(), PromptRegistry("prompts")),
+)
 
 
 @app.post("/validate", response_model=ValidateRunResponse)
@@ -19,6 +25,7 @@ async def validate(request: ValidateRunRequest) -> dict:
         request.idea, request.profile, run_id=request.run_id,
         questions=[question.model_dump() for question in request.questions],
         verdict_config=request.verdict_config,
+        starting_step_id=request.starting_step_id, parent_step=request.parent_step,
     )
     return result.__dict__
 

@@ -21,6 +21,8 @@ class IdeaCard(ContractModel):
     published_at: str | None = None
     fetched_at: str | None = None
     text: str = ""
+    # ADDED: M8 requires every generated idea to retain its M6/M7 gap evidence citations.
+    gap_evidence_ids: list[str] = Field(default_factory=list)
 
 
 class StudentProfile(ContractModel):
@@ -171,6 +173,8 @@ class TraceRecord(ContractModel):
     # ADDED: The Guide trace example has no page counter or explicit metric signals.
     pages: int = Field(default=0, ge=0)
     signals: list[Literal["fallback", "approval", "blocked_injection"]] = Field(default_factory=list)
+    # ADDED: Guide §7 says each verdict records prompt versions but TraceRecord has no such field.
+    prompt_versions: dict[str, str] = Field(default_factory=dict)
 
 
 class RunBudgetCheckRequest(ContractModel):
@@ -203,6 +207,9 @@ class ValidateRunRequest(ContractModel):
     run_id: str | None = None
     questions: list[ClarifyingQuestion] = Field(default_factory=list)
     verdict_config: dict[str, Any] = Field(default_factory=dict)
+    # ADDED: M8 and M3 share one run trace, requiring sequence continuation across service boundaries.
+    starting_step_id: int = Field(default=1, ge=1)
+    parent_step: int | None = Field(default=None, ge=0)
 
 
 class ValidateRunResponse(ContractModel):
@@ -221,3 +228,35 @@ class ValidateVersion2Request(ContractModel):
     profile: StudentProfile
     changed_fields: list[str]
     verdict_config: dict[str, Any] = Field(default_factory=dict)
+
+
+class IdeaProposal(ContractModel):
+    # ADDED: Project §3.1 requires M8 idea proposals and gap citations, not a JSON model.
+    name: str
+    summary: str
+    problem: str
+    customer: str
+    niche_tags: list[str] = Field(default_factory=list)
+    gap_evidence_ids: list[str] = Field(min_length=1)
+    complaints: list[str] = Field(default_factory=list)
+    missing_features: list[str] = Field(default_factory=list)
+
+
+class DiscoverRequest(ContractModel):
+    # ADDED: Guide §3 lists M1 /discover but no internal M8 request model.
+    profile: StudentProfile
+    niche_wish: str
+    run_id: str | None = None
+
+
+class DiscoverResponse(ContractModel):
+    # ADDED: Project §3.1 does not define the M8 result envelope.
+    run_id: str
+    status: Literal["complete", "awaiting_approval", "failed"]
+    rounds_completed: int = Field(ge=0, le=3)
+    survivors: list[IdeaProposal] = Field(default_factory=list)
+    defeated: list[str] = Field(default_factory=list)
+    rejected_ideas: int = Field(default=0, ge=0)
+    validations: list[dict[str, Any]] = Field(default_factory=list)
+    question: str | None = None
+    error: str | None = None

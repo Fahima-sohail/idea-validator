@@ -23,9 +23,9 @@
 - Rubric examples sourced from real M6 cards: `STUB:` this checkout has no knowledge base/card data.
 - M12 approval persistence: `STUB:` pending the M2 approvals repository.
 - M6 lookup by evidence id: `STUB:` the service is absent; critic searches by ID and verifies returned IDs.
-- M3 Skeptic: `STUB:` M8 implementation is on `feat/ideation`.
 - M3 version-2 snapshot persistence: `STUB:` state is process-local pending M2 run/version persistence.
 - M13 budgets: `STUB:` the spec gives no numeric caps; positive values must be supplied in `config/agentops.yaml`.
+- M7/M6 endpoint integration: `STUB:` current Discover adapter targets inferred M7/M6 route envelopes; validate against those services.
 
 ## Known bugs
 
@@ -38,4 +38,5 @@
 - Merge or provide M2, M6 and M11; confirm M9/M12 contracts against those services.
 - Add real-card rubric examples for every score level.
 - Set per-run budget caps and reconcile the M13 trace index schema.
-- Replace the M8 Skeptic stub with the `feat/ideation` implementation.
+- Confirm the shared M8 Skeptic prompt versions and critic objection behavior with both project members.
+- Verify the M8 route adapter against M6/M7 and configure hosted model/AgenticOps budgets.

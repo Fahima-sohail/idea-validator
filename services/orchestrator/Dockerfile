@@ -9,6 +9,7 @@ COPY --from=build /install /usr/local
 COPY libs/ ./libs/
 COPY services/ ./services/
 COPY rubrics/ ./rubrics/
+COPY prompts/ ./prompts/
 USER app
 EXPOSE 8000
 CMD ["uvicorn", "services.orchestrator.app:app", "--host", "0.0.0.0", "--port", "8000"]
