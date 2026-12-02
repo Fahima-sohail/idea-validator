@@ -17,5 +17,6 @@ models/
 data/raw/
 data/vector_store/
 data/cache/
+traces/
 *.sqlite3
 *.db

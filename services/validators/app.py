@@ -43,12 +43,15 @@ async def score_dimension(dimension: str, idea: Any, evidence: list[dict[str, An
 
 @app.post("/validate", response_model=ValidationResponse)
 async def validate(request: ValidationRequest) -> dict[str, Any]:
-    try:
-        evidence = await search_kb(" ".join(filter(None, [request.idea.name, request.idea.text, request.idea.problem])))
-    except httpx.TimeoutException:
-        evidence = []
-    except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail=f"knowledge base unavailable ({type(exc).__name__})") from exc
+    if request.evidence is not None:
+        evidence = [item.model_dump() for item in request.evidence]
+    else:
+        try:
+            evidence = await search_kb(" ".join(filter(None, [request.idea.name, request.idea.text, request.idea.problem])))
+        except httpx.TimeoutException:
+            evidence = []
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=f"knowledge base unavailable ({type(exc).__name__})") from exc
     evidence = [EvidenceItem.model_validate(item).model_dump() for item in evidence]
     features = FEATURES.compute(evidence, request.idea.text, request.profile.model_dump())
     async def scorer(dimension: str, found: list[dict[str, Any]], feature_values: dict[str, Any]) -> dict[str, Any]:

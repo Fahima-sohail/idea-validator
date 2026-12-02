@@ -1,0 +1,7 @@
+# Guide §7 requires these caps but does not prescribe values. Set positive limits
+# for the project before AgenticOps reports ready.
+budgets:
+  tokens: null
+  pages: null
+  steps: null
+  cost_usd: null

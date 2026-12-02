@@ -3,6 +3,8 @@ from .models import (
     BudgetCheckResponse, ClaimCheck, ClaimResult, CheckRequest, CheckResponse,
     CriticInputRequest, CriticInputResponse, DimensionScore,
     EvidenceItem, IdeaCard, ScoreAbstention, ScoreRequest, StudentProfile,
+    TraceRecord, ClarifyingQuestion, ValidateRunRequest, ValidateRunResponse,
+    ValidateVersion2Request, RunBudgetCheckRequest, RunBudgetCheckResponse,
     ValidationRequest, ValidationResponse,
 )
 
@@ -12,5 +14,8 @@ __all__ = [
     "ClaimCheck", "ClaimResult", "CheckRequest", "CheckResponse",
     "DimensionScore", "EvidenceItem", "IdeaCard", "ScoreAbstention",
     "ScoreRequest", "StudentProfile",
+    "TraceRecord", "ClarifyingQuestion", "ValidateRunRequest", "ValidateRunResponse",
+    "ValidateVersion2Request",
+    "RunBudgetCheckRequest", "RunBudgetCheckResponse",
     "ValidationRequest", "ValidationResponse",
 ]

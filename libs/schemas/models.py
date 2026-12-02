@@ -101,6 +101,8 @@ class ValidationRequest(ContractModel):
     # ADDED: No JSON contract for the M9 workflow is defined in Guide §3.
     idea: IdeaCard
     profile: StudentProfile
+    # ADDED: M3 retrieves evidence in its own workflow step before calling M9.
+    evidence: list[EvidenceItem] | None = None
 
 
 class ValidationResponse(ContractModel):
@@ -146,3 +148,76 @@ class ApprovalDecisionResponse(ContractModel):
     approval_id: str
     decision: str
     allowed: bool
+
+
+class TraceRecord(ContractModel):
+    run_id: str
+    step_id: int = Field(ge=0)
+    parent_step: int | None = Field(default=None, ge=0)
+    agent: str
+    kind: Literal["tool_call", "llm_call", "decision"]
+    tool: str | None = None
+    input: Any
+    output: Any
+    tokens_in: int = Field(default=0, ge=0)
+    tokens_out: int = Field(default=0, ge=0)
+    cost_usd: float = Field(default=0, ge=0)
+    latency_ms: int = Field(default=0, ge=0)
+    retries: int = Field(default=0, ge=0)
+    model: str | None = None
+    cache_hit: bool = False
+    error: str | None = None
+    ts: str | None = None
+    # ADDED: The Guide trace example has no page counter or explicit metric signals.
+    pages: int = Field(default=0, ge=0)
+    signals: list[Literal["fallback", "approval", "blocked_injection"]] = Field(default_factory=list)
+
+
+class RunBudgetCheckRequest(ContractModel):
+    # ADDED: Guide §7 requires budgets but Guide §3 does not define a budget endpoint.
+    run_id: str
+    tokens: int = Field(default=0, ge=0)
+    pages: int = Field(default=0, ge=0)
+    steps: int = Field(default=1, ge=0)
+    cost_usd: float = Field(default=0, ge=0)
+
+
+class RunBudgetCheckResponse(ContractModel):
+    # ADDED: No budget response shape is specified in Guide §7.
+    allowed: bool
+    exceeded: list[str] = Field(default_factory=list)
+    usage: dict[str, Any]
+    limits: dict[str, Any]
+
+
+class ClarifyingQuestion(ContractModel):
+    # ADDED: Project U5 requires material questions but doesn't define this field.
+    question: str
+    changes_result: bool
+
+
+class ValidateRunRequest(ContractModel):
+    # ADDED: M3 has no internal request schema in Guide §3.
+    idea: IdeaCard
+    profile: StudentProfile
+    run_id: str | None = None
+    questions: list[ClarifyingQuestion] = Field(default_factory=list)
+    verdict_config: dict[str, Any] = Field(default_factory=dict)
+
+
+class ValidateRunResponse(ContractModel):
+    # ADDED: M3's internal result envelope isn't defined by Guide §3.
+    run_id: str
+    status: Literal["complete", "awaiting_clarification", "awaiting_approval", "failed"]
+    verdict_card: dict[str, Any] | None = None
+    question: str | None = None
+    error: str | None = None
+
+
+class ValidateVersion2Request(ContractModel):
+    # ADDED: Versioned rerun input is not defined in the internal Guide APIs.
+    previous_run_id: str
+    idea: IdeaCard
+    profile: StudentProfile
+    changed_fields: list[str]
+    verdict_config: dict[str, Any] = Field(default_factory=dict)
