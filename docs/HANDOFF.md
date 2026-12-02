@@ -1,72 +1,195 @@
-# Handoff
+# Handoff to Person 2
+
+Audit recorded 2026-12-03 on `chore/handoff`. Source evidence is the local repository, `python -m pytest -q`, the Docker Compose smoke run below, and the local Postgres table query. The stack is not an end-to-end working product.
 
 ## What works
 
-- M1 Gateway signup/login, profile save/read, public workflow routes, runtime UI API configuration, health/readiness, and a minimal browser UI are implemented on `feat/gateway-ui`.
-- The UI maps U1–U10 to manual checks in `docs/UI_CHECKLIST.md`.
+- M1 gateway and UI images start and answer `/health` and `/ready`. The gateway has signup/login, profile routes, input schemas, a process-local rate limit, workflow routes, SSE trace polling, and metrics. Accounts are temporarily SQLite-backed in M1.
+- M3 has testable Validate/Discover state machines and retry/timeout behavior. Its calls are not enough to complete Validate because M6 and M11 are STUBs and M13 has no configured budget caps.
+- M8, M9, hosted M10 interface, M12 and M13 core code are present. The full repository suite passed: `python -m pytest -q` → `31 passed in 1.00s`.
+- Docker Compose has Postgres, Redis and the 14 application service names. The six STUB services and M13 budget readiness failures below mean the stack cannot complete a verdict.
+- Dataset scaffolds are on separate branch `feat/datasets` at `16cb68a`; they intentionally contain no real-card examples, ideas or queries pending M6 data.
 
 ## How to run
 
-- Gateway: `python -m uvicorn services.gateway.app:app --host 0.0.0.0 --port 8000` from the repository root.
-- Set `GATEWAY_DB_PATH` to a writable location. Set `JWT_SECRET` to a deployment secret. Set backend service URLs in environment variables; browser API origin is injected using `PUBLIC_API_BASE_URL` at runtime.
-- UI is served as static assets by the Compose/web setup planned in P1-13; this checkout does not yet contain Compose configuration.
+From a fresh clone, in PowerShell:
+
+```powershell
+git clone https://github.com/Fahima-sohail/idea-validator.git
+Set-Location idea-validator
+Copy-Item .env.example .env
+```
+
+Edit `.env` locally and set `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`. To use hosted scoring/ideation, also set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` (the configured base URL must support the OpenAI-compatible chat completions route). Then:
+
+```powershell
+$env:IMAGE_TAG = (git rev-parse HEAD).Trim()
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+```
+
+UI: `http://localhost:8080`; gateway: `http://localhost:8000`. Run the Python tests with `python -m pytest -q`. On Git Bash, run smoke checks with `IMAGE_TAG="$(git rev-parse HEAD)" bash scripts/smoke_test.sh`; Compose must already be running and its required Postgres values must be available to Compose.
+
+### Service ports
+
+| Service | Compose address / port | Status |
+| --- | --- | --- |
+| gateway (M1) | host `8000` → container `8000` | implemented, integration gaps |
+| ui | host `8080` → container `8000` | implemented |
+| profile (M2) | `profile:8000` | STUB |
+| orchestrator (M3) | `orchestrator:8000` | implemented, blocked by dependencies |
+| scouts (M4) | `scouts:8000` | STUB |
+| tools (M5) | `tools:8000` | STUB |
+| kb (M6) | `kb:8000` | STUB |
+| analyst (M7) | `analyst:8000` | STUB |
+| ideation (M8) | `ideation:8000` | implemented, integration gaps |
+| validators (M9) | `validators:8000` | implemented, depends on unavailable KB/scorer paths |
+| scorer (M10 interface) | `scorer:8000` | hosted interface implemented; local model STUB |
+| verdict (M11) | `verdict:8000` | STUB |
+| critic (M12) | `critic:8000` | implemented; approval persistence STUB |
+| agentops (M13 core) | `agentops:8000` | core present; readiness blocked by unset caps |
+| postgres | Compose network `postgres:5432` | internal only |
+| redis | Compose network `redis:6379` | internal only |
+
+Only gateway and UI are published to host ports. All other application services listen on container port 8000.
+
+### Environment variables
+
+Compose-required: `IMAGE_TAG`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`. `.env.example` also names `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `PUBLIC_API_BASE_URL`, `SCORER_BACKEND`, `GATEWAY_RATE_LIMIT_PER_MINUTE`, `GITHUB_TOKEN`, and `PRODUCTHUNT_TOKEN`. `GITHUB_TOKEN` and `PRODUCTHUNT_TOKEN` are source-specific credentials; do not commit `.env`.
+
+Additional runtime settings read in code/config include `AGENTOPS_CONFIG_PATH`, `TRACE_DIR`, `CRITIC_CONFIG_PATH`, `KB_BASE_URL`, `IDEATION_CONFIG_PATH`, `PROMPTS_DIR`, `ANALYST_BASE_URL`, `ORCHESTRATOR_BASE_URL`, `AGENTOPS_BASE_URL`, `VALIDATORS_BASE_URL`, `VERDICT_BASE_URL`, `M8_BASE_URL`, `SCORER_BASE_URL`, `KB_TIMEOUT_SECONDS`, `RUBRICS_DIR`, `SCORER_REPLAY_FILE`, `SCORER_RECORD_FILE`, `LLM_REPLAY_FILE`, `LLM_RECORD_FILE`, and `GATEWAY_DB_PATH`. See each service's `os.environ` reads for defaults and behavior.
+
+## Verification output
+
+Full test suite, run on this branch:
+
+```text
+...............................                                          [100%]
+31 passed in 1.00s
+```
+
+Docker Compose smoke command (Git Bash; local-only Compose credentials were supplied via environment for this run):
+
+```text
+gateway        /health HTTP 200
+gateway        /ready  HTTP 200
+ui             /health HTTP 200
+ui             /ready  HTTP 200
+profile        /health HTTP 200
+profile        /ready  FAIL urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+orchestrator   /health HTTP 200
+orchestrator   /ready  HTTP 200
+scouts         /health HTTP 200
+scouts         /ready  FAIL urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+tools          /health HTTP 200
+tools          /ready  FAIL urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+kb             /health HTTP 200
+kb             /ready  FAIL urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+analyst        /health HTTP 200
+analyst        /ready  FAIL urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+ideation       /health HTTP 200
+ideation       /ready  HTTP 200
+validators     /health HTTP 200
+validators     /ready  HTTP 200
+scorer         /health HTTP 200
+scorer         /ready  HTTP 200
+verdict        /health HTTP 200
+verdict        /ready  FAIL urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+critic         /health HTTP 200
+critic         /ready  HTTP 200
+agentops       /health HTTP 200
+agentops       /ready  FAIL urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+--- Validate smoke request (synthetic smoke-only idea) ---
+Validate HTTP 200 run_id=run_e29b9b4b1a19479ca721fc2baedd6f40 status=failed verdict=None
+smoke_test failures=7
+```
+
+The Validate smoke request was synthetic and returned no verdict. The six services M2, M4, M5, M6, M7 and M11 are explicit STUBs and return 503 from `/ready`. M13 `/ready` fails because `config/agentops.yaml` has null caps; the specification requires token/page/step/cost caps but does not give values. Do not present this as a passing end-to-end run.
 
 ## Stubs
 
-- `services/gateway/app.py`: `/runs/{id}/answer` and `/runs/{id}/approve` return 501 because M3 has no resume API contract; idea versions and comparison return 501 because M2 repositories are absent.
-- Gateway SQLite account/profile storage and process-local run state are temporary M2 integration stubs. The SSE view polls M13 trace records and uses gateway-local run status.
-- UI now renders the Guide §2.3 card fields and the six scores, shows evidence links when M6 includes URLs, and provides per-score Challenge actions. This needs manual checking against the actual M11/M6 response data.
+- M2 Profile/session/cache, M4 Scouts, M5 Tool Layer, M6 Knowledge Base, M7 Analyst and M11 Verdict Engine: container-only STUBs in this branch.
+- M10 local fine-tuned model serving: Person 2 STUB. Hosted scoring interface is implemented.
+- M10t fine-tuning dataset/training/comparison: only draft scaffolds and a manual reviewer are present on `feat/datasets`; no examples, labels, training or comparison results.
+- M13 dashboard, evaluation harness and drift reports: not started (Person 2). M13 core is present, but caps are unset.
+- M12 approval persistence, M3 version-2 snapshots, and M1 account/profile storage integration: process-local or temporary until M2 is available.
+- M1 answer/approval resume, idea version lookup and comparison routes currently return 501 where the corresponding contracts/backends are not implemented.
+- Rubric real-card examples and all KB-derived counts are unavailable because M6 and its data are absent.
 
-## Known bugs
+## Known bugs and limits
 
-- The requested full-stack run is not possible in this checkout: profile/M2, scouts/M4, tools/M5, KB/M6, analyst/M7, verdict/M11, and Compose are absent.
-- Rate limits and gateway run-state storage are per-process; multiple gateway replicas need shared M2/Redis storage.
+- Compose readiness is not green: seven `/ready` failures as shown above. M6, M11 and positive M13 budget limits are direct Validate blockers.
+- The local Compose PostgreSQL public-table query returned only `traces_index`; it did not contain a card table. `Test-Path data` returned `False`, and `services/kb/STUB.md` confirms no KB implementation. Therefore raw item/card counts cannot be reported from a database. This is unavailable data, not a measured zero-card KB.
+- On `feat/datasets`, `finetune/data/draft.jsonl` has 0 rows, `eval/labelled/ideas.csv` has only its header, and `eval/retrieval/queries_draft.csv` has only its header. The 300 examples, 30 evaluation candidates, 20 retrieval queries and dimension/score-level counts remain unfulfilled until real cards exist.
+- Redis is in Compose but not connected to gateway auth/profile storage. Gateway temporary SQLite and workflow/session records are local or process-local.
+- Do not use the smoke-only synthetic request as a product result; it failed before a verdict.
 
-## Next steps
+## Suggested Person 2 order
 
-- Merge the required M2–M13 branches, align the gateway contracts with actual M11/M2 responses, then run `docs/UI_CHECKLIST.md` against Compose.
-- Add persistent approval and answer-resume workflows, detailed verdict card presentation, and complete the two-idea comparison.
-- `feat/docker` adds Dockerfiles and Compose. Six module images remain `STUB:` containers (M2, M4, M5, M6, M7, M11); replace them before treating Compose readiness or a Validate run as successful.
-- Docker Desktop became reachable with elevated tool access; Compose configuration validated and all 14 images built. `psycopg[binary]` and writable volume ownership were fixed after runtime smoke checks. See `docs/docker.md` for observed image sizes and real smoke output.
-- The latest synthetic smoke Validate returned run id `run_6f07eeb0fa134fb9899405c2a8841eed`, status `failed`, and no verdict. M13 budget preflight returns 503 until positive caps are chosen; the six module stubs also prevent actual end-to-end validation.
+1. Merge/implement M2 and agree its migrations/repositories with M13 trace indexing, M12 approvals and gateway auth/profile storage.
+2. Implement M5 and M4 official-source ingestion, then M6i/M6 with persistent card/evidence data; run collection and verify counts before producing any model/evaluation examples.
+3. Implement M11 from Project §5 and configure explicit, team-approved positive M13 budget caps so deterministic verdict tests and service readiness can pass.
+4. Implement M7 and integrate M8/M9 evidence and endpoint contracts; rerun Validate and Discover workflows with real cards.
+5. Build M10 local serving and M10t fine-tuning using reviewed real-card examples, then compare hosted/base/fine-tuned outputs and report confusion matrices.
+6. Finish M13 dashboard/evaluation/drift work and M14 GitHub Actions, Jenkins, Kubernetes deployment, NetworkPolicy, rollout/rollback and proof screenshots.
 
-## What works
+Keys/credentials needed for that work: `LLM_API_KEY` for hosted scoring/ideation; `GITHUB_TOKEN` if the official GitHub API usage chosen needs authenticated quota; `PRODUCTHUNT_TOKEN` for Product Hunt API access. The GitHub repository account must be able to configure branch protection/actions and Jenkins credentials. No secret value is stored in this document.
 
-- M10 hosted scorer routes and M9 validation orchestration are implemented.
-- M12 lexical claim checks, injection flagging, input validation and approval routes are implemented.
-- M13 JSONL trace storage/index adapter, run metrics, configurable budget checks and replay entrypoint are implemented.
-- M3 Validate state machine, retry/timeout handling, budget pause, and incremental version-2 execution are implemented.
+## Open questions
 
-## How to run
+Every open item below is copied from `docs/OPEN_QUESTIONS.md` on the `chore/handoff` baseline.
 
-- `python -m uvicorn services.scorer.app:app --host 0.0.0.0 --port 8000`
-- `python -m uvicorn services.validators.app:app --host 0.0.0.0 --port 8001`
-- `python -m uvicorn services.critic.app:app --host 0.0.0.0 --port 8002`
-- `python -m uvicorn services.agentops.app:app --host 0.0.0.0 --port 8003`
-- `python -m uvicorn services.orchestrator.app:app --host 0.0.0.0 --port 8004`
-- `python -m services.agentops.replay RUN_ID`
-- Hosted scorer needs `SCORER_BACKEND=hosted`, `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY`. M3 needs reachable M6, M9, M11, M12 and M13 services. M13 needs `DATABASE_URL`, `TRACE_DIR` and positive caps in `config/agentops.yaml`.
+### P1-8 scorer
 
-## Stubs
+- **Project §4 (M9), Project §5.1 (six dimensions), Guide §3 (M10 `/score`), Guide §10:** M9 names four scorers but the verdict has six dimensions. Implemented a fifth scorer group for Learning, as requested. Confirm whether Learning should remain a separate fifth scorer.
+- **Guide §3 (M10 `/score`):** The request only specifies rubric, idea and evidence, but M9 must send computed features. Added optional `computed_features` to `ScoreRequest` and service calls. Confirm this contract addition.
+- **Guide §3 and Guide §2.2:** No abstention JSON shape is given. Added `ScoreAbstention` with `abstained`, `dimension`, `reason`, `rubric_version`.
+- **Project §5.1 and Guide §10:** The bootstrap checkout has no M6 service/database or real cards. Each rubric therefore has anchors and an empty `examples` list. The required worked examples for levels 0–5, each tied to a real source card id, cannot be authored or validated here. Add them after M6 cards are available; do not treat Guide's illustrative IDs as KB records.
+- **Guide §3 (M6 `/search`), Guide §3 (M10 `/score`):** Search request/response shape beyond “query with filters” and the `/score` model field contract are not fully enumerated. M9 currently sends `{"query": ...}` and accepts `evidence` or `items`; confirm against the M6 implementation.
+- **Guide §6.2:** Hosted endpoint protocol is unspecified. M10 currently assumes OpenAI-compatible `POST {LLM_BASE_URL}/chat/completions` with `LLM_API_KEY` and `LLM_MODEL`.
+- **Guide §3 (M9 `/validate`):** Added optional evidence on the existing M9 request so M3 can do the distinct evidence-retrieval workflow step; if omitted, M9 still searches M6 itself.
+- **Project §4 (M9):** Implemented operational feature proxies from evidence text. `n_sources` counts distinct card ids, `n_platforms` counts source labels, trend growth remains null without persisted dated M7 statistics, and risk/competition/language features are keyword counts. Review these proxies before interpreting scores.
 
-- M10 local model backend: `STUB:` assigned to Person 2.
-- Rubric examples sourced from real M6 cards: `STUB:` this checkout has no knowledge base/card data.
-- M12 approval persistence: `STUB:` pending the M2 approvals repository.
-- M6 lookup by evidence id: `STUB:` the service is absent; critic searches by ID and verifies returned IDs.
-- M3 version-2 snapshot persistence: `STUB:` state is process-local pending M2 run/version persistence.
-- M13 budgets: `STUB:` the spec gives no numeric caps; positive values must be supplied in `config/agentops.yaml`.
-- M7/M6 endpoint integration: `STUB:` current Discover adapter targets inferred M7/M6 route envelopes; validate against those services.
+### P1-9 critic
 
-## Known bugs
+- **Guide §3 (M12 `/check`):** Added required `quote` to each claim; the Guide only lists claims and evidence ids. Added per-claim reason and injection flag to results. Confirm these response fields.
+- **Guide §3 and Project §4 (M12):** No API shape is specified for the input rail, budget approval gate, evidence lookup, or approval decision. Added `/input/check`, `/budget/check`, and `/approval/{id}/decision` with request/response models in `services/critic/app.py`.
+- **Guide §3 and Project §4 (M12):** M6 exposes only the documented `/search` route, not lookup-by-evidence-id. The critic searches with the cited IDs and requires exact returned ids; confirm this retrieval path with the M6 service.
+- **Project §4 (M12):** The spec requires length limits and above-budget approval but gives no numerical limits or persistence contract. The input maxima in `config/critic.yaml` are adjustable operational defaults, and approval state is currently process-local pending the M2 `approvals` repository.
+- **Guide §5:** Near-exact quote matching is defined here as Unicode NFKC/case-folded token normalization followed by an exact normalized substring match, or a `difflib.SequenceMatcher` ratio of at least 0.90 against token windows one token shorter, equal, or one token longer than the quote. This threshold and matching rule are implementation choices, not course-specified values.
 
-- M3/M9/M12/M11/M13 integration has not been exercised end-to-end because M6, M11 and M2 services are absent from this checkout.
-- M3 records token and cost usage as zero unless a downstream service returns a `usage` object.
-- The proposed `traces_index` DDL must be reconciled with the M2 migration before integration.
+### P1-10 AgenticOps and orchestrator
 
-## Next steps
+- **Guide §2.3 and §7:** The trace example has no page count or explicit fallback/approval/injection metric signal fields. Added `pages` and `signals` to the shared trace record so M13 can enforce page caps and report the requested counters.
+- **Guide §7:** The spec requires token, page, step and cost caps but gives no numerical values. `config/agentops.yaml` leaves them unset; AgenticOps `/ready` and budget checks remain unavailable until the team sets positive limits.
+- **Guide §2.3 and Figure 1:** The existing M2 `traces_index` schema is absent from this checkout. M13 creates a PostgreSQL table with `run_id`, `step_id`, metadata, path and JSONB record fields. Confirm this schema against the M2 migration before merging both services.
+- **Guide §3 (M13), Guide §7:** Added `/budget/check` for M3 preflight; no budget-check endpoint or request shape is specified in the Guide.
+- **Project §3.2 and Guide §3:** Added M3 `/validate`, `/validate/version2` requests and `changes_result` on clarifying questions. The caller marks whether the missing answer can affect the verdict; M3 asks only marked questions.
+- **Project §3.2:** M3 calls M11 once before the challenge and again with critic-accepted objections because the workflow orders verdict before challenge while the verdict rules apply challenge adjustments. Confirm this two-pass interpretation with the M11 implementation.
+- **Guide §2.3 and §7:** M10/M9 do not return token usage or cost in their documented response schema. M3 records usage only if a service supplies a `usage` object; otherwise those values are zero and token/cost budgets cannot be measured accurately yet.
+- **Project §3.2 and M2 row:** Version-2 snapshots are process-local until the M2 run/version repository is available; restarting M3 loses the snapshots needed for incremental reruns.
 
-- Merge or provide M2, M6 and M11; confirm M9/M12 contracts against those services.
-- Add real-card rubric examples for every score level.
-- Set per-run budget caps and reconcile the M13 trace index schema.
-- Confirm the shared M8 Skeptic prompt versions and critic objection behavior with both project members.
-- Verify the M8 route adapter against M6/M7 and configure hosted model/AgenticOps budgets.
+### P1-11 Ideation
+
+- **Guide §2.1 and Project §3.1:** Added `IdeaCard.gap_evidence_ids` so an M8 idea preserves its required gap citations through M3; not present in the Guide card JSON.
+- **Guide §2.3 and §7:** Added `TraceRecord.prompt_versions` so the prompt registry versions used by M8/M3 remain attached to every run trace.
+- **Project §3.1 and Guide §3:** M8 assumes M7 GET `/niches`, `/trends`, `/gaps` and M6 POST `/search` with a `query`; the guides do not state the M7 endpoint envelopes, so verify after merging M6/M7.
+- **Project §3.1:** The configured round cap defaults to 3 (the spec maximum); the config may lower, but not exceed, that maximum.
+- **Guide §3 (M3):** Added `starting_step_id` and `parent_step` to Validate requests so M8 and M3 can append to one M13 run trace without colliding on step IDs.
+
+### P1-12 Gateway and UI
+
+- **Guide §3:** The public API table names paths and purposes but does not define payloads for answers, approvals, what-if, comparison, or idea versions. Implemented the clearly stated public routes; answer/approval resume and comparison/version lookup remain unavailable until those contracts and M2/M3 repositories are agreed.
+- **Guide §3 and Project §4 (M1):** M2 auth/profile service is absent from this checkout. Gateway temporarily stores accounts and profiles in a local SQLite file (`GATEWAY_DB_PATH`) so signup/login/profile can work standalone. Move this repository into M2 when its service is merged.
+- **Project §2 (U2, U6, U8, U9) and Guide §3:** M11, M2 history and detailed verdict-card response schemas are absent. UI currently displays returned workflow JSON and simple ranked proposal cards; evidence-linked six-dimension rendering, per-claim controls, and two-idea comparison require the actual M11/M2 response contracts.
+- **Project §2 (U3–U5):** No specified M3 answer/resume endpoint or approval protocol exists. Gateway `/answer` and `/approve` are present but return 501 until M3 implements a matching resume contract; live SSE uses M13 trace polling and is process-local for the terminal status.
+- **Project §4 (M1):** The rate limit is an adjustable process-local default of 60 requests per minute per client address. The spec requires rate limiting but sets no rate or shared-storage requirement; confirm the operational setting and add Redis coordination when M2/Redis is integrated.
+- **Guide §3 (POST `/ideas/{id}/whatif`):** No request shape is defined for applying a what-if. The UI requires the student to review a proposed change, places that text in the idea summary, then requests M3 version 2 with `changed_fields: ["idea"]`. Confirm whether a suggestion should update another idea field instead.
+
+### P1-13 Containers and smoke test
+
+- **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at containerization time. Their Compose services and multi-stage Dockerfiles are explicitly marked STUB; `/ready` returns 503. Replace these stubs with the module branches before accepting readiness or a Validate run.
+- **Guide §7:** M13's config has no numeric budget limits because the spec gives none. Its `/ready` remains unavailable until the team selects positive limits; no values were invented for Compose.
+- **Guide §4.4:** Docker build context is the repository root so service images can copy shared schemas and code. Root `.dockerignore` is the active ignore file for Compose builds; each service also has `.dockerignore` for direct service-context builds.
+- **Guide §4.3:** Compose contains PostgreSQL and Redis plus all 14 app service names, but the Redis instance is not yet wired into the gateway's temporary local account store; move that state to M2 before multi-replica use.
