@@ -302,8 +302,21 @@ async def challenge(idea_id: str, request: ChallengeRequest, email: str = Depend
 @app.post("/ideas/{idea_id}/whatif")
 async def whatif(idea_id: str, request: WhatIfRequest, email: str = Depends(current_user)) -> dict[str, Any]:
     del idea_id, email
-    body = {"idea": request.idea.model_dump(mode="json"), "profile": request.profile.model_dump(mode="json"), "change": request.change}
-    return await _request("VERDICT_BASE_URL", "http://verdict:8000", "/whatif", "POST", body)
+    if not request.previous_run_id:
+        raise HTTPException(status_code=409, detail="a completed run id is required to apply a version-2 change")
+    changed_idea = request.idea.model_copy(update={
+        "summary": request.change,
+        "text": "\n".join(filter(None, [request.change, request.idea.problem])),
+    })
+    body = {
+        "previous_run_id": request.previous_run_id,
+        "idea": changed_idea.model_dump(mode="json"),
+        "profile": request.profile.model_dump(mode="json"),
+        "changed_fields": request.changed_fields or ["idea"],
+    }
+    result = await _request("ORCHESTRATOR_BASE_URL", "http://orchestrator:8000", "/validate/version2", "POST", body)
+    _run_results[result["run_id"]] = {"kind": "validate", **result}
+    return result
 
 
 @app.get("/ideas")

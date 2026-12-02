@@ -15,4 +15,4 @@ Run this checklist against the gateway and UI containers after the required M2�
 | U9 | Open history, select two ideas, compare. | Versions/history and all six dimensions for both ideas are visible. |
 | U10 | Open an insufficient-evidence result. | View states which evidence is missing and does not invent a reason. |
 
-Current implementation status: gateway sign-up/login/profile and API page wiring are implemented. Several workflow UI states are wired to API responses but cannot complete until the upstream services listed in `docs/HANDOFF.md` exist. The current UI renders returned verdict/evidence JSON as a simple card; six-dimension evidence links and claim-level Challenge buttons need the final M11 response contract to be available.
+Current implementation status: gateway sign-up/login/profile and UI actions are wired. The verdict view renders the Guide §2.3 verdict shape and dimension scores; links are clickable when M6 evidence includes URLs. Several actions cannot complete until the upstream services and resume/history contracts listed in `docs/HANDOFF.md` exist. Complete this checklist against live services before marking U1–U10 accepted.

@@ -45,6 +45,7 @@
 - **Project §2 (U2, U6, U8, U9) and Guide §3:** M11, M2 history and detailed verdict-card response schemas are absent. UI currently displays returned workflow JSON and simple ranked proposal cards; evidence-linked six-dimension rendering, per-claim controls, and two-idea comparison require the actual M11/M2 response contracts.
 - **Project §2 (U3–U5):** No specified M3 answer/resume endpoint or approval protocol exists. Gateway `/answer` and `/approve` are present but return 501 until M3 implements a matching resume contract; live SSE uses M13 trace polling and is process-local for the terminal status.
 - **Project §4 (M1):** The rate limit is an adjustable process-local default of 60 requests per minute per client address. The spec requires rate limiting but sets no rate or shared-storage requirement; confirm the operational setting and add Redis coordination when M2/Redis is integrated.
+- **Guide §3 (POST `/ideas/{id}/whatif`):** No request shape is defined for applying a what-if. The UI requires the student to review a proposed change, places that text in the idea summary, then requests M3 version 2 with `changed_fields: ["idea"]`. Confirm whether a suggestion should update another idea field instead.
 
 ## P1-13 Containers and smoke test
 

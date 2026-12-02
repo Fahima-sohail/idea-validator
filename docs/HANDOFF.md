@@ -15,7 +15,7 @@
 
 - `services/gateway/app.py`: `/runs/{id}/answer` and `/runs/{id}/approve` return 501 because M3 has no resume API contract; idea versions and comparison return 501 because M2 repositories are absent.
 - Gateway SQLite account/profile storage and process-local run state are temporary M2 integration stubs. The SSE view polls M13 trace records and uses gateway-local run status.
-- UI verdict rendering currently shows the returned card payload as JSON; the full field-specific evidence-link and six-score rendering waits for the M11 result contract.
+- UI now renders the Guide §2.3 card fields and the six scores, shows evidence links when M6 includes URLs, and provides per-score Challenge actions. This needs manual checking against the actual M11/M6 response data.
 
 ## Known bugs
 
