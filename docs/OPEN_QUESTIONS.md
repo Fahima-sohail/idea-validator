@@ -53,3 +53,7 @@
 - **Guide §7:** M13's config has no numeric budget limits because the spec gives none. Its `/ready` remains unavailable until the team selects positive limits; no values were invented for Compose.
 - **Guide §4.4:** Docker build context is the repository root so service images can copy shared schemas and code. Root `.dockerignore` is the active ignore file for Compose builds; each service also has `.dockerignore` for direct service-context builds.
 - **Guide §4.3:** Compose contains PostgreSQL and Redis plus all 14 app service names, but the Redis instance is not yet wired into the gateway's temporary local account store; move that state to M2 before multi-replica use.
+
+## P1-14 Draft datasets
+
+- **Guide §6.1 and §10:** No M6 card records or raw source data exist in this checkout (`services/kb/STUB.md`; `Test-Path data` is false). The requested hosted-model draft labels, 80/20 idea split, 30 labelled-evaluation candidates, 20 retrieval queries, and per-dimension/per-score counts cannot be created or verified without real KB cards. The draft files are deliberately empty/header-only. Populate only from a real M6 export, then ensure evaluation ideas are excluded from fine-tuning data.

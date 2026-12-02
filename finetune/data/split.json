@@ -1,0 +1,8 @@
+{
+  "status": "DRAFT",
+  "blocked_reason": "No real KB cards are present in this checkout; M6 is a STUB.",
+  "split_method": "idea_id; keep all examples for one idea in one split",
+  "target_split": "80/20 train/test, as requested in Guide §6.1",
+  "train_idea_ids": [],
+  "test_idea_ids": []
+}
