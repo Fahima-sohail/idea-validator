@@ -51,10 +51,10 @@ critic         /ready  HTTP 200
 agentops       /health HTTP 200
 agentops       /ready  FAIL urllib.error.HTTPError: HTTP Error 503: Service Unavailable
 --- Validate smoke request (synthetic smoke-only idea) ---
-Validate HTTP 200 run_id=run_9cc76f44780f437faf16d722d8f142b1 status=failed verdict=None
+Validate HTTP 200 run_id=run_a0ecbd43af2a4821913d62f3807f04b7 status=failed verdict=None
 smoke_test failures=7
 ```
 
 The Validate request was synthetic and did **not** produce a verdict. Six module implementations are explicit STUB containers whose `/ready` returns 503 (M2, M4, M5, M6, M7, M11). M13 `/ready` also returns 503 because `config/agentops.yaml` has no positive budget values; the spec names the caps but supplies no numbers. The run's M13 trace write was verified separately (`POST /trace` returned HTTP 200), and its budget preflight returned HTTP 503 with `configure positive per-run caps in /app/config/agentops.yaml`. Thus this is not the requested successful real end-to-end Validate demonstration.
 
-The image sizes above were observed from `idea-validator/*:smoke-fix` after correcting writable-volume ownership and psycopg's binary dependency. After the documentation commit is made, the same image payloads will be aliased to the final commit-SHA tags required by Guide §4.4.
+The image sizes above were observed from the final commit-SHA tags (`idea-validator/*:3fb842f`) after correcting writable-volume ownership and psycopg's binary dependency. A later documentation-only commit may receive new aliases for those same image payloads.
