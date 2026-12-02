@@ -2,6 +2,33 @@
 
 ## What works
 
+- M1 Gateway signup/login, profile save/read, public workflow routes, runtime UI API configuration, health/readiness, and a minimal browser UI are implemented on `feat/gateway-ui`.
+- The UI maps U1–U10 to manual checks in `docs/UI_CHECKLIST.md`.
+
+## How to run
+
+- Gateway: `python -m uvicorn services.gateway.app:app --host 0.0.0.0 --port 8000` from the repository root.
+- Set `GATEWAY_DB_PATH` to a writable location. Set `JWT_SECRET` to a deployment secret. Set backend service URLs in environment variables; browser API origin is injected using `PUBLIC_API_BASE_URL` at runtime.
+- UI is served as static assets by the Compose/web setup planned in P1-13; this checkout does not yet contain Compose configuration.
+
+## Stubs
+
+- `services/gateway/app.py`: `/runs/{id}/answer` and `/runs/{id}/approve` return 501 because M3 has no resume API contract; idea versions and comparison return 501 because M2 repositories are absent.
+- Gateway SQLite account/profile storage and process-local run state are temporary M2 integration stubs. The SSE view polls M13 trace records and uses gateway-local run status.
+- UI verdict rendering currently shows the returned card payload as JSON; the full field-specific evidence-link and six-score rendering waits for the M11 result contract.
+
+## Known bugs
+
+- The requested full-stack run is not possible in this checkout: profile/M2, scouts/M4, tools/M5, KB/M6, analyst/M7, verdict/M11, and Compose are absent.
+- Rate limits and gateway run-state storage are per-process; multiple gateway replicas need shared M2/Redis storage.
+
+## Next steps
+
+- Merge the required M2–M13 branches, align the gateway contracts with actual M11/M2 responses, then run `docs/UI_CHECKLIST.md` against Compose.
+- Add persistent approval and answer-resume workflows, detailed verdict card presentation, and complete the two-idea comparison.
+
+## What works
+
 - M10 hosted scorer routes and M9 validation orchestration are implemented.
 - M12 lexical claim checks, injection flagging, input validation and approval routes are implemented.
 - M13 JSONL trace storage/index adapter, run metrics, configurable budget checks and replay entrypoint are implemented.
