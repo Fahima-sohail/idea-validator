@@ -8,3 +8,4 @@ venv
 models
 data
 traces
+cache

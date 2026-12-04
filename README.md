@@ -40,6 +40,6 @@ docker compose down
 
 ## Current implementation boundary
 
-This repository contains implementations for M1, M3, M8, M9, M10 hosted interface, M11 deterministic verdict rules (on `feat/verdict`), M12, and M13 core. M2, M4, M5, M6, and M7 are explicit `STUB:` containers with `/health` and a failing `/ready`; they do not implement their modules. M11 requires estimated-hours and duplicate gate assessments that current M9 does not yet provide, and M13's budget caps remain unconfigured. Compose therefore represents the whole service topology but is not a runnable end-to-end product yet. `scripts/smoke_test.sh` reports readiness failures and does not claim the synthetic Validate request is a real project result.
+This repository contains implementations for M1, M3, M5 controlled tools (on `feat/tools`), M8, M9, hosted M10 interface, M11 deterministic verdict rules (on `feat/verdict`), M12, and M13 core. M2, M4, M6 and M7 are explicit `STUB:` containers with `/health` and a failing `/ready`; they do not implement their modules. M11 still needs estimated-hours and duplicate gate assessments that current M9 does not provide, and M13's budget caps remain unconfigured. Compose therefore represents the whole service topology but is not a runnable end-to-end product yet. `scripts/smoke_test.sh` reports readiness failures and does not claim the synthetic Validate request is a real project result.
 
 P1-13's Dockerfile and Compose files follow Guide §§4.3–4.4. Kubernetes manifests remain Person 2's task.
