@@ -1,14 +1,15 @@
 # Handoff to Person 2
 
-Initial audit recorded 2026-12-03 on `chore/handoff`; M11 follow-up verified 2026-12-04 on `feat/verdict`. Source evidence is the local repository, `python -m pytest -q`, the recorded Docker Compose smoke run below, targeted M11 container probes, and the local Postgres table query. The stack is not an end-to-end working product.
+Initial audit recorded 2026-12-03 on `chore/handoff`; M11 and M5 follow-ups were implemented 2026-12-04 on `feat/verdict` and `feat/tools`. Source evidence is the local repository, full/targeted tests, the recorded Docker Compose smoke run below, live M11/M5 container probes, and the local Postgres table query. The stack is not an end-to-end working product.
 
 ## What works
 
 - M1 gateway and UI images start and answer `/health` and `/ready`. The gateway has signup/login, profile routes, input schemas, a process-local rate limit, workflow routes, SSE trace polling, and metrics. Accounts are temporarily SQLite-backed in M1.
 - M3 has testable Validate/Discover state machines and retry/timeout behavior. M11 is implemented on `feat/verdict`; Validate remains blocked on M6 and missing gate assessments, and M13 budget caps are unset.
 - M11 on `feat/verdict` implements the deterministic YAML-configured rules, with 18 targeted tests and live container checks passing.
-- M8, M9, hosted M10 interface, M12 and M13 core code are present. The full repository suite passed on the M11 follow-up: `python -m pytest -q` → `49 passed in 5.43s`.
-- Docker Compose has Postgres, Redis and the 14 application service names. The six STUB services and M13 budget readiness failures below mean the stack cannot complete a verdict.
+- M5 on `feat/tools` now mediates API fetches through an exact host allow-list, robots check, per-domain rate window, disk cache, page budget and sanitizer. Its 12 local mock-server tests pass. Rebuilt image `tools-local` returned `/health` 200, `/ready` 200, rejected a non-allow-listed domain with HTTP 403, and exposed all three counters at `/metrics`.
+- M8, M9, hosted M10 interface, M12 and M13 core code are present. The full repository suite passed after the M5 retry-header addition: `python -m pytest -q` → `61 passed in 30.90s`.
+- Docker Compose has Postgres, Redis and the 14 application service names. At the recorded smoke run, six services were still STUBs; the current branch has M5 and M11 implementations but still cannot complete a real verdict.
 - Dataset scaffolds are on separate branch `feat/datasets` at `16cb68a`; they intentionally contain no real-card examples, ideas or queries pending M6 data.
 
 ## How to run
@@ -41,7 +42,7 @@ UI: `http://localhost:8080`; gateway: `http://localhost:8000`. Run the Python te
 | profile (M2) | `profile:8000` | STUB |
 | orchestrator (M3) | `orchestrator:8000` | implemented, blocked by dependencies |
 | scouts (M4) | `scouts:8000` | STUB |
-| tools (M5) | `tools:8000` | STUB |
+| tools (M5) | `tools:8000` | implemented on `feat/tools`; container health/ready verified |
 | kb (M6) | `kb:8000` | STUB |
 | analyst (M7) | `analyst:8000` | STUB |
 | ideation (M8) | `ideation:8000` | implemented, integration gaps |
@@ -70,7 +71,7 @@ Full test suite, run on this branch:
 31 passed in 1.00s
 ```
 
-Docker Compose smoke command (Git Bash; local-only Compose credentials were supplied via environment for this run). This recorded run predates M11 implementation (image tag `7109dab`); rebuild and rerun before treating it as current evidence.
+Docker Compose smoke command (Git Bash; local-only Compose credentials were supplied via environment for this run). This recorded run predates M11 and M5 implementations (image tag `7109dab`); rebuild and rerun before treating it as current evidence.
 
 ```text
 gateway        /health HTTP 200
@@ -110,7 +111,7 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 
 ## Stubs
 
-- M2 Profile/session/cache, M4 Scouts, M5 Tool Layer, M6 Knowledge Base and M7 Analyst: container-only STUBs on `feat/verdict`.
+- M2 Profile/session/cache, M4 Scouts, M6 Knowledge Base and M7 Analyst: container-only STUBs on `feat/tools`.
 - M10 local fine-tuned model serving: Person 2 STUB. Hosted scoring interface is implemented.
 - M10t fine-tuning dataset/training/comparison: only draft scaffolds and a manual reviewer are present on `feat/datasets`; no examples, labels, training or comparison results.
 - M13 dashboard, evaluation harness and drift reports: not started (Person 2). M13 core is present, but caps are unset.
@@ -129,7 +130,7 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 ## Suggested Person 2 order
 
 1. Merge/implement M2 and agree its migrations/repositories with M13 trace indexing, M12 approvals and gateway auth/profile storage.
-2. Implement M5 and M4 official-source ingestion, then M6i/M6 with persistent card/evidence data; run collection and verify counts before producing any model/evaluation examples.
+2. Review and merge M5 from `feat/tools`; implement M4 official-source ingestion through M5, then M6i/M6 with persistent card/evidence data. Run collection and verify counts before producing any model/evaluation examples.
 3. Have M9/M6 provide grounded estimated build hours and duplicate assessments to M11; configure explicit, team-approved positive M13 budget caps.
 4. Implement M7 and integrate M8/M9 evidence and endpoint contracts; rerun Validate and Discover workflows with real cards.
 5. Build M10 local serving and M10t fine-tuning using reviewed real-card examples, then compare hosted/base/fine-tuned outputs and report confusion matrices.
@@ -139,7 +140,7 @@ Keys/credentials needed for that work: `LLM_API_KEY` for hosted scoring/ideation
 
 ## Open questions
 
-Every open item below is copied from `docs/OPEN_QUESTIONS.md` on the `chore/handoff` baseline.
+The P1-8 through P1-13 items below are copied from `docs/OPEN_QUESTIONS.md` on the `chore/handoff` baseline; the M11 and M5 follow-up questions were added to both files on their task branches.
 
 ### P1-8 scorer
 
@@ -200,3 +201,11 @@ Every open item below is copied from `docs/OPEN_QUESTIONS.md` on the `chore/hand
 - **Project §5.2 and Guide §3 (M11):** M11 needs estimated build hours and a same-user duplicate assessment for the hard gates, but M9 currently emits neither. The M11 request therefore accepts ADDED `gate_inputs`; missing values stay `unknown` and produce `INSUFFICIENT EVIDENCE`. Decide how M9/M6 will provide these assessments from grounded data.
 - **Project §5.2–5.3 and Guide §3:** The M8 Skeptic/M12 Critic objection contracts do not include the affected verdict dimension. M11 adjusts only accepted objections that carry a dimension; decide where that dimension is assigned and add it to the shared contract before expecting challenge score reductions in Validate.
 - **Project §5.3:** “Smallest change” does not define a search domain. M11 uses the smallest single-dimension score increase in 0.1 steps, tied by dimension order, as documented in `docs/decisions/002-verdict-whatif.md`. Confirm this constrained search; the hypothetical still requires M9 rescoring and supporting evidence.
+
+### P1-3 Tool Layer (added 2026-12-04)
+
+- **Guide §3 (M5 `/fetch`):** The Guide names the endpoint but does not define its request/response fields. Added `url`, `run_id`, `method`, optional JSON `body`, and the response envelope in `libs/schemas`; see `docs/api/m5.md`.
+- **Project §4 (M5), Guide §§3 and 5:** The spec requires a per-run page budget and cache TTL but gives no numeric values. `config/tools.yaml` currently sets 25 pages/run and 3,600 seconds; confirm or tune these operational defaults.
+- **Guide §5:** The API sources have different published quota units. M5 caps GitHub by unauthenticated requests/hour and Product Hunt by requests/window; Product Hunt's official GraphQL quota is complexity-based, which M5 does not estimate. Upstream 429s are surfaced; confirm whether M4 should store rate-limit headers for scheduling/backoff.
+- **Project §4 and Guide §5:** M5 keeps GitHub public-only by not attaching `GITHUB_TOKEN`, since an unrestricted PAT could expose private data. Confirm that public unauthenticated GitHub collection is sufficient; if a token is required, scope and enforce it to public data only.
+- **Guide §9.3:** M5 code, Compose cache volume and unit tests are present, but the Kubernetes NetworkPolicy that restricts internet egress to M5 remains Person 2/M14 work.

@@ -7,7 +7,7 @@ from .models import (
     ValidateVersion2Request, IdeaProposal, DiscoverRequest, DiscoverResponse,
     RunBudgetCheckRequest, RunBudgetCheckResponse,
     ValidationRequest, ValidationResponse, VerdictRequest, VerdictResponse,
-    WhatIfRequest, WhatIfResponse,
+    WhatIfRequest, WhatIfResponse, FetchRequest, FetchResponse,
 )
 
 __all__ = [
@@ -23,4 +23,5 @@ __all__ = [
     "ValidationRequest", "ValidationResponse",
     "VerdictRequest", "WhatIfRequest",
     "VerdictResponse", "WhatIfResponse",
+    "FetchRequest", "FetchResponse",
 ]

@@ -102,6 +102,26 @@ class WhatIfResponse(ContractModel):
     what_would_make_go: list[dict[str, Any]]
 
 
+class FetchRequest(ContractModel):
+    # ADDED: Guide §3 identifies POST /fetch but does not enumerate its request fields.
+    url: str
+    run_id: str
+    method: Literal["GET", "POST"] = "GET"
+    # ADDED: Product Hunt's documented official API is GraphQL POST; body carries its query.
+    body: dict[str, Any] | None = None
+
+
+class FetchResponse(ContractModel):
+    # ADDED: Guide §3 names M5 /fetch but does not define a response envelope.
+    url: str
+    status_code: int
+    content_type: str
+    body: str
+    fetched_at: str
+    cache_hit: bool
+    removed: dict[str, int]
+
+
 class ScoreAbstention(ContractModel):
     # ADDED: The Guide specifies abstention behavior but no JSON response shape.
     abstained: Literal[True] = True

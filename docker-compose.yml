@@ -52,7 +52,11 @@ services:
   tools:
     image: idea-validator/tools:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/tools/Dockerfile }
-    environment: { STUB_SERVICE_NAME: tools }
+    environment:
+      TOOL_CONFIG_PATH: /app/config/tools.yaml
+      TOOL_CACHE_DIR: /app/cache
+      PRODUCTHUNT_TOKEN: ${PRODUCTHUNT_TOKEN:-}
+    volumes: ["tools-cache-data:/app/cache"]
   kb:
     image: idea-validator/kb:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/kb/Dockerfile }
@@ -106,3 +110,4 @@ volumes:
   redis-data:
   gateway-data-v2:
   traces-data-v2:
+  tools-cache-data:

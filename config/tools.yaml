@@ -1,0 +1,18 @@
+allowed_domains:
+  - hacker-news.firebaseio.com
+  - api.github.com
+  - api.producthunt.com
+rate_limits:
+  hacker-news.firebaseio.com:
+    requests: 60
+    window_seconds: 60
+  api.github.com:
+    requests: 55
+    window_seconds: 3600
+  api.producthunt.com:
+    requests: 50
+    window_seconds: 900
+cache_ttl_seconds: 3600
+per_run_page_budget: 25
+timeout_seconds: 15
+user_agent: "IdeaValidator/1.0 (CS4032 course research)"
