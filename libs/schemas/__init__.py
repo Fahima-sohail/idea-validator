@@ -6,7 +6,8 @@ from .models import (
     TraceRecord, ClarifyingQuestion, ValidateRunRequest, ValidateRunResponse,
     ValidateVersion2Request, IdeaProposal, DiscoverRequest, DiscoverResponse,
     RunBudgetCheckRequest, RunBudgetCheckResponse,
-    ValidationRequest, ValidationResponse,
+    ValidationRequest, ValidationResponse, VerdictRequest, VerdictResponse,
+    WhatIfRequest, WhatIfResponse,
 )
 
 __all__ = [
@@ -20,4 +21,6 @@ __all__ = [
     "IdeaProposal", "DiscoverRequest", "DiscoverResponse",
     "RunBudgetCheckRequest", "RunBudgetCheckResponse",
     "ValidationRequest", "ValidationResponse",
+    "VerdictRequest", "WhatIfRequest",
+    "VerdictResponse", "WhatIfResponse",
 ]

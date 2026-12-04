@@ -58,6 +58,50 @@ class DimensionScore(ContractModel):
     model: str
 
 
+class VerdictRequest(ContractModel):
+    scores: list[DimensionScore]
+    profile: StudentProfile
+    config: dict[str, Any] = Field(default_factory=dict)
+    # ADDED: Project §5.2 gates need counts/assessments not carried by the Guide's six scores.
+    gate_inputs: dict[str, Any] = Field(default_factory=dict)
+    challenges: list[dict[str, Any]] = Field(default_factory=list)
+    idea_id: str = ""
+    run_id: str = ""
+    version: int = Field(default=1, ge=1)
+
+
+class WhatIfRequest(VerdictRequest):
+    pass
+
+
+class VerdictResponse(ContractModel):
+    idea_id: str
+    version: int
+    run_id: str
+    verdict: Literal["GO", "PIVOT", "NO-GO", "INSUFFICIENT EVIDENCE"]
+    stability: Literal["STABLE", "BORDERLINE"]
+    score: float = Field(ge=0, le=100)
+    confidence: float = Field(ge=0, le=1)
+    gates: dict[str, Literal["pass", "fail", "unknown"]]
+    gate_details: dict[str, str]
+    weights: dict[str, float]
+    thresholds: dict[str, float]
+    scores: list[DimensionScore]
+    weakest_dimension: str | None
+    what_would_make_go: list[dict[str, Any]]
+    sensitivity: dict[str, Any]
+    challenge_adjustments: dict[str, float]
+    versions: dict[str, str]
+
+
+class WhatIfResponse(ContractModel):
+    idea_id: str
+    run_id: str
+    version: int
+    current_verdict: Literal["GO", "PIVOT", "NO-GO", "INSUFFICIENT EVIDENCE"]
+    what_would_make_go: list[dict[str, Any]]
+
+
 class ScoreAbstention(ContractModel):
     # ADDED: The Guide specifies abstention behavior but no JSON response shape.
     abstained: Literal[True] = True
