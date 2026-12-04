@@ -4,7 +4,7 @@ This file is the shared starting point for the intentional conflict in Guide §4
 
 ## Conflict target
 
-The demo resolution prioritizes user demand before implementation scope.
+The demo resolution prioritizes feasibility and risk before implementation scope.
 
 ## Context
 
