@@ -1,6 +1,6 @@
 # Handoff to Person 2
 
-Initial audit recorded 2026-12-03 on `chore/handoff`; M11 and M5 follow-ups were implemented 2026-12-04 on `feat/verdict` and `feat/tools`. Source evidence is the local repository, full/targeted tests, the recorded Docker Compose smoke run below, live M11/M5 container probes, and the local Postgres table query. The stack is not an end-to-end working product.
+Initial audit recorded 2026-12-03 on `chore/handoff`; M11, M5, and M4 follow-ups were implemented 2026-12-04 on `feat/verdict`, `feat/tools`, and `feat/scouts`. Source evidence is the local repository, full/targeted tests, the recorded Docker Compose smoke run below, live M11/M5 container probes, and the local Postgres table query. The stack is not an end-to-end working product.
 
 ## What works
 
@@ -8,7 +8,9 @@ Initial audit recorded 2026-12-03 on `chore/handoff`; M11 and M5 follow-ups were
 - M3 has testable Validate/Discover state machines and retry/timeout behavior. M11 is implemented on `feat/verdict`; Validate remains blocked on M6 and missing gate assessments, and M13 budget caps are unset.
 - M11 on `feat/verdict` implements the deterministic YAML-configured rules, with 18 targeted tests and live container checks passing.
 - M5 on `feat/tools` now mediates API fetches through an exact host allow-list, robots check, per-domain rate window, disk cache, page budget and sanitizer. Its 12 local mock-server tests pass. Rebuilt image `tools-local` returned `/health` 200, `/ready` 200, rejected a non-allow-listed domain with HTTP 403, and exposed all three counters at `/metrics`.
+- M4 on `feat/scouts` provides an on-demand CLI for HN, public GitHub repository search, and Product Hunt. It calls only M5 `/fetch`, writes public-only JSONL, and has fixture tests for each source, empty results, malformed items, and retries. Live counts and failures are recorded in `docs/scouts.md`: 10 GitHub rows; HN denied by robots; Product Hunt returned 401 pending `PRODUCTHUNT_TOKEN`. No Kubernetes CronJob was created.
 - M8, M9, hosted M10 interface, M12 and M13 core code are present. The full repository suite passed after the M5 retry-header addition: `python -m pytest -q` → `61 passed in 30.90s`.
+- After the M4 implementation, `python -m pytest -q` passed with `69 passed in 15.77s`; this is the latest full-suite result on `feat/scouts`.
 - Docker Compose has Postgres, Redis and the 14 application service names. At the recorded smoke run, six services were still STUBs; the current branch has M5 and M11 implementations but still cannot complete a real verdict.
 - Dataset scaffolds are on separate branch `feat/datasets` at `16cb68a`; they intentionally contain no real-card examples, ideas or queries pending M6 data.
 
@@ -41,7 +43,7 @@ UI: `http://localhost:8080`; gateway: `http://localhost:8000`. Run the Python te
 | ui | host `8080` → container `8000` | implemented |
 | profile (M2) | `profile:8000` | STUB |
 | orchestrator (M3) | `orchestrator:8000` | implemented, blocked by dependencies |
-| scouts (M4) | `scouts:8000` | STUB |
+| scouts (M4) | `scouts:8000` | implemented on `feat/scouts`; scheduled CronJob remains Person 2 |
 | tools (M5) | `tools:8000` | implemented on `feat/tools`; container health/ready verified |
 | kb (M6) | `kb:8000` | STUB |
 | analyst (M7) | `analyst:8000` | STUB |
@@ -111,13 +113,13 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 
 ## Stubs
 
-- M2 Profile/session/cache, M4 Scouts, M6 Knowledge Base and M7 Analyst: container-only STUBs on `feat/tools`.
+- M2 Profile/session/cache, M6 Knowledge Base and M7 Analyst: container-only STUBs on `feat/scouts`.
 - M10 local fine-tuned model serving: Person 2 STUB. Hosted scoring interface is implemented.
 - M10t fine-tuning dataset/training/comparison: only draft scaffolds and a manual reviewer are present on `feat/datasets`; no examples, labels, training or comparison results.
 - M13 dashboard, evaluation harness and drift reports: not started (Person 2). M13 core is present, but caps are unset.
 - M12 approval persistence, M3 version-2 snapshots, and M1 account/profile storage integration: process-local or temporary until M2 is available.
 - M1 answer/approval resume, idea version lookup and comparison routes currently return 501 where the corresponding contracts/backends are not implemented.
-- Rubric real-card examples and all KB-derived counts are unavailable because M6 and its data are absent.
+- Rubric real-card examples and KB-derived counts are unavailable because M6 is absent. The raw source snapshot currently has 10 GitHub rows and no successful HN/Product Hunt rows; it is not a KB or 1,500 idea cards.
 
 ## Known bugs and limits
 
@@ -130,7 +132,7 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 ## Suggested Person 2 order
 
 1. Merge/implement M2 and agree its migrations/repositories with M13 trace indexing, M12 approvals and gateway auth/profile storage.
-2. Review and merge M5 from `feat/tools`; implement M4 official-source ingestion through M5, then M6i/M6 with persistent card/evidence data. Run collection and verify counts before producing any model/evaluation examples.
+2. Merge M11, M5, and M4 in dependency order (or review stacked PRs); supply `PRODUCTHUNT_TOKEN` and resolve the HN robots policy if permitted by the source. Then implement M6i/M6 and verify the 1,500-card target before producing any model/evaluation examples.
 3. Have M9/M6 provide grounded estimated build hours and duplicate assessments to M11; configure explicit, team-approved positive M13 budget caps.
 4. Implement M7 and integrate M8/M9 evidence and endpoint contracts; rerun Validate and Discover workflows with real cards.
 5. Build M10 local serving and M10t fine-tuning using reviewed real-card examples, then compare hosted/base/fine-tuned outputs and report confusion matrices.
@@ -191,7 +193,7 @@ The P1-8 through P1-13 items below are copied from `docs/OPEN_QUESTIONS.md` on t
 
 ### P1-13 Containers and smoke test
 
-- **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at containerization time. Their Compose services and multi-stage Dockerfiles are explicitly marked STUB; `/ready` returns 503. Replace these stubs with the module branches before accepting readiness or a Validate run.
+- **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at the original containerization time. M4, M5, and M11 have since been added on feature branches; M2, M6, and M7 remain Compose STUBs. Merge the implemented branches and rebuild before accepting readiness or a Validate run.
 - **Guide §7:** M13's config has no numeric budget limits because the spec gives none. Its `/ready` remains unavailable until the team selects positive limits; no values were invented for Compose.
 - **Guide §4.4:** Docker build context is the repository root so service images can copy shared schemas and code. Root `.dockerignore` is the active ignore file for Compose builds; each service also has `.dockerignore` for direct service-context builds.
 - **Guide §4.3:** Compose contains PostgreSQL and Redis plus all 14 app service names, but the Redis instance is not yet wired into the gateway's temporary local account store; move that state to M2 before multi-replica use.

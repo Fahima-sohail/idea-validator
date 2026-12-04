@@ -15,7 +15,6 @@ venv/
 *.pt
 *.bin
 models/
-data/raw/
 data/vector_store/
 data/cache/
 traces/
