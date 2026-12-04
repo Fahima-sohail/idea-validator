@@ -320,6 +320,11 @@ def main() -> int:
         per_source = {source: sum(source in {s.casefold() for s in c["sources"]} for c in cards) for source in SOURCES}
         print(f"Read {len(cards)} distinct sourced cards and verified their evidence chunks from Postgres; source link counts={json.dumps(per_source, sort_keys=True)}.")
         excluded = write_eval_ideas(cards)
+        existing_rows, _ = load_existing(ROOT / "finetune/data/draft.jsonl")
+        overlap = {row["idea_id"] for row in existing_rows} & excluded
+        print(f"Eval/fine-tuning card overlap check before generation: {len(overlap)} ({sorted(overlap)}).")
+        if overlap:
+            raise RuntimeError("Existing fine-tuning examples overlap human-label evaluation cards")
         queries = write_queries(cards)
         print(f"Wrote {len(excluded)} DRAFT human-label ideas; verdict label columns are empty.")
         print(f"Ran {len(queries)} fixed DRAFT queries against M6; expected-card hits: {sum(r['expected_returned'] == 'true' for r in queries)}/{len(queries)}.")
