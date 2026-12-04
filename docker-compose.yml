@@ -48,7 +48,11 @@ services:
   scouts:
     image: idea-validator/scouts:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/scouts/Dockerfile }
-    environment: { STUB_SERVICE_NAME: scouts }
+    environment:
+      SCOUTS_CONFIG_PATH: /app/config/scouts.yaml
+      SCOUTS_RAW_DIR: /app/data/raw
+      M5_BASE_URL: http://tools:8000
+    volumes: ["./data/raw:/app/data/raw"]
   tools:
     image: idea-validator/tools:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/tools/Dockerfile }

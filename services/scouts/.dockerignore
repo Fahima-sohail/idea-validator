@@ -1,10 +1,8 @@
-__pycache__
+__pycache__/
 *.py[cod]
+.venv/
+venv/
 .env
-.venv
-venv
-.pytest_cache
-.cache
-models
-data
-traces
+.env.*
+!.env.example
+data/raw/

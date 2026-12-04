@@ -1,0 +1,12 @@
+rate_limits:
+  hn:
+    requests: 60
+    window_seconds: 60
+  github:
+    requests: 10
+    window_seconds: 60
+  producthunt:
+    requests: 50
+    window_seconds: 900
+retries: 3
+backoff_seconds: 0.5
