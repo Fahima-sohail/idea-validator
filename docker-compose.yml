@@ -125,7 +125,16 @@ services:
   analyst:
     image: idea-validator/analyst:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/analyst/Dockerfile }
-    environment: { STUB_SERVICE_NAME: analyst }
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      ANALYST_CONFIG_PATH: /app/config/analyst.yaml
+    depends_on:
+      profile: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   ideation:
     image: idea-validator/ideation:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/ideation/Dockerfile }

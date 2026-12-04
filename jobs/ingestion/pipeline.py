@@ -80,10 +80,11 @@ def _record(raw: dict[str, Any], source: str) -> dict[str, Any] | None:
     niche_values = raw.get("niche_tags", [])
     niche = raw.get("niche") or (niche_values[0] if isinstance(niche_values, list) and niche_values else None)
     IdeaCard(id=f"card_{digest}", name=name, summary=text[:500], niche_tags=niche_values if isinstance(niche_values, list) else [],
-             source=source, url=url, published_at=published.isoformat() if published else None, text=text)
+             source=source, url=url, published_at=published.isoformat() if published else None, text=text,
+             stage=str(raw.get("stage", "unknown")))
     return {"id": f"card_{digest}", "name": name, "normalized_name": normalized, "one_liner": text[:500],
             "full_text": text, "source": source, "url": url, "fetched_at": fetched_at,
-            "published_at": published, "niche": niche}
+            "published_at": published, "niche": niche, "stage": str(raw.get("stage", "unknown"))}
 
 
 class IngestionPipeline:
@@ -148,7 +149,7 @@ class IngestionPipeline:
             for row in pending:
                 db.add(Card(id=row["id"], name=row["name"], normalized_name=row["normalized_name"],
                             one_liner=row["one_liner"], full_text=row["full_text"], published_at=row["published_at"],
-                            niche=row.get("niche")))
+                            niche=row.get("niche"), stage=row["stage"]))
                 db.add(CardSource(id=f"src_{hashlib.sha256((source + row['url']).encode()).hexdigest()[:24]}",
                                   card_id=row["id"], platform=source, url=row["url"], fetched_at=row["fetched_at"]))
                 for index, part in enumerate(row["chunks"], start=1):

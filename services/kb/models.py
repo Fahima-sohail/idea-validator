@@ -16,6 +16,8 @@ class Card(KbBase):
     problem: Mapped[str | None] = mapped_column(Text)
     customer: Mapped[str | None] = mapped_column(Text)
     niche: Mapped[str | None] = mapped_column(Text)
+    niche_id: Mapped[str | None] = mapped_column(ForeignKey("niches.id", ondelete="SET NULL"))
+    stage: Mapped[str] = mapped_column(String(32), nullable=False, default="unknown")
     published_at: Mapped[object | None] = mapped_column(Date)
     full_text: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -108,6 +108,26 @@ class SearchResponse(ContractModel):
     coverage: dict[str, Any]
 
 
+# ADDED: Project M7 requires niche/trend/gap endpoints but Guide §3 has no M7 JSON envelopes.
+class NicheRecord(ContractModel):
+    name: str
+    size: int = Field(ge=0)
+    trend: Literal["rising", "flat", "saturated"]
+
+
+class NicheTrendRecord(ContractModel):
+    name: str
+    trend: Literal["rising", "flat", "saturated"]
+    monthly: list[dict[str, Any]]
+
+
+class NicheGapRecord(ContractModel):
+    name: str
+    complaint_cards: int = Field(ge=0)
+    product_count: int = Field(ge=0)
+    evidence_card_ids: list[str]
+
+
 class DimensionScore(ContractModel):
     dimension: Literal[
         "demand_pain", "competition", "differentiation", "feasibility", "risk", "learning"
