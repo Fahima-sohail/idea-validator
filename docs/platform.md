@@ -1,6 +1,6 @@
 # Platform foundation
 
-This runbook implements the infrastructure groundwork in Guide §§8–9.3. Run commands from the repository root. Kubernetes and Calico steps require Docker Desktop, `kind`, `kubectl`, `curl`, and network access to the official release manifests. The local cluster has not been started in this environment.
+This runbook implements the infrastructure groundwork in Guide §§8–9.3. Run commands from the repository root. Kubernetes and Calico steps require Docker Desktop, `kind`, `kubectl`, `curl`, and network access to the official release manifests. The local Kind/Calico cluster was started and used for a Jenkins deployment on 2026-12-04. Jenkins main build #12 passed its configured smoke and NetworkPolicy checks. This does not mean every module pod is ready: M2/M4/M5/M6/M7 and M13 budget readiness remain incomplete, and stale failed ReplicaSets may remain after earlier deploy attempts. Check `kubectl get pods -n idea-validator` before claiming full cluster readiness.
 
 ## 1. Create a local Calico cluster
 
@@ -51,6 +51,21 @@ kubectl create secret generic idea-validator-secrets \
 
 The manifest consumes only the keys it references. Postgres requires `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`; M13 can compose its PostgreSQL URL from those components. Add `JWT_SECRET` if gateway sessions need a stable signing key. The partner’s provider/API keys remain local environment secrets.
 
+GHCR images are private. Before deploying them, create the namespaced pull secret with a token that has `read:packages`. The default ServiceAccount in `k8s/base/service-account.yaml` references this secret, so fresh pods created by Jenkins can pull the images. In zsh, enter the token without echoing it or saving it in shell history:
+
+```sh
+printf 'Paste a GitHub token with read:packages (input hidden): '
+read -s GHCR_TOKEN
+printf '\n'
+kubectl create secret docker-registry ghcr-pull-secret \\
+  --namespace idea-validator \\
+  --docker-server=ghcr.io \\
+  --docker-username=Fahima-sohail \\
+  --docker-password="$GHCR_TOKEN" \\
+  --dry-run=client -o yaml | kubectl apply -f -
+unset GHCR_TOKEN
+```
+
 The Postgres pod uses a short-lived root init container to set the local-path volume owner to the image's `postgres` UID (70); the PostgreSQL server container itself remains non-root. This avoids the official image's `initdb` permission error on a newly provisioned local-path volume.
 
 ## 3. Build and deploy
@@ -68,7 +83,7 @@ scripts/deploy_k8s.sh
 kubectl get pods -n idea-validator
 ```
 
-For private images, create an imagePullSecret and attach it to the namespace's default ServiceAccount before deployment. GHCR images must be visible to the cluster.
+For private images, create `ghcr-pull-secret` before deployment. The base manifest attaches it to the namespace's default ServiceAccount. Jenkins' GHCR push credential and the cluster's pull secret serve different purposes; do not assume a Jenkins credential is automatically available to Kubernetes.
 
 ## 4. Smoke test, dashboard, policy, rollback
 
@@ -84,6 +99,16 @@ Check that Calico enforces egress policy. The script verifies DNS, blocked publi
 ```sh
 scripts/network_policy_test.sh
 ```
+
+Install Metrics Server on the pinned local Kind context to provide `kubectl top` resource metrics. The script uses the official Metrics Server v0.9.1 release (compatible with Kubernetes 1.34+) and enables `--kubelet-insecure-tls` only for this self-signed local Kind test cluster. The [upstream documentation](https://github.com/kubernetes-sigs/metrics-server) says that flag is for testing purposes. It is not a production setting. Allow a scrape interval after installation, then collect baseline metrics:
+
+```sh
+scripts/install_metrics_server.sh
+kubectl top nodes
+kubectl top pods -n idea-validator
+```
+
+These measurements describe this local run. Measure under representative workload before changing resource requests/limits or claiming production sizing. The guide does not define the HPA target or replica bounds, so do not create an HPA until the team selects those values (Guide §9.1).
 
 Demonstrate rollback after a deployment by rolling back the gateway Deployment and waiting for it to finish (Guide §9.2):
 
@@ -110,3 +135,31 @@ The Jenkins pipeline verifies every run; on `main` it builds and publishes image
 - M6 vector-store choice, M4 Scout arguments, and ingress controller/DNS configuration need their module/cluster decisions before those integrations can be made concrete.
 - Resource requests/limits in the manifests reuse the Guide §9.2 example. Replace them with actual `kubectl top` measurements before treating them as measured production settings (Guide §9.1).
 - The initial local PVC sizes are convenience defaults, not spec values or capacity measurements.
+
+## Local resource baseline
+
+Metrics Server v0.9.1 was installed on the Kind cluster on 2026-12-04 with the Kind-only `--kubelet-insecure-tls` flag. `scripts/install_metrics_server.sh` reported `deployment "metrics-server" successfully rolled out` and `apiservice.apiregistration.k8s.io/v1beta1.metrics.k8s.io condition met`.
+
+The following idle snapshot came from `kubectl top nodes` and `kubectl top pods -n idea-validator` on 2026-12-04. It is a baseline from this local run, not a representative workload benchmark; requests/limits were not changed from the Guide §9.2 examples.
+
+| Resource | CPU | Memory |
+| --- | ---: | ---: |
+| idea-validator-control-plane node | 172m | 1313Mi |
+| idea-validator-worker node | 157m | 1155Mi |
+| idea-validator-worker2 node | 163m | 1083Mi |
+| agentops pod | 4m | 48Mi |
+| analyst pod | 5m | 37Mi |
+| critic pod | 4m | 40Mi |
+| gateway pod | 5m | 37Mi |
+| ideation pod | 7m | 41Mi |
+| kb pod | 6m | 33Mi |
+| orchestrator pod | 8m | 40Mi |
+| postgres pod | 4m | 21Mi |
+| profile pod | 3m | 33Mi |
+| redis pod | 7m | 5Mi |
+| scorer pod | 6m | 36Mi |
+| scouts pod | 5m | 35Mi |
+| tools pod | 3m | 35Mi |
+| ui pod | 3m | 33Mi |
+| validators pod | 4m | 38Mi |
+| verdict pod | 4m | 36Mi |

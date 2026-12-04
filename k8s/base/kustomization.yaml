@@ -2,9 +2,17 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
+  - service-account.yaml
   - configmaps.yaml
   - workloads.yaml
   - datastores.yaml
   - storage.yaml
   - ingress.yaml
   - network-policy.yaml
+patches:
+  - path: rolling-update-patch.yaml
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: ".*"
