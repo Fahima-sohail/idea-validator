@@ -1,0 +1,6 @@
+{
+  "draft_status": "DRAFT",
+  "method": "The generator shuffles distinct eligible card IDs using SHA-256 with a fixed seed, then assigns exactly 80% to train and 20% to test (rounded by card count).",
+  "train_card_ids": [],
+  "test_card_ids": []
+}
