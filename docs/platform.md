@@ -51,6 +51,8 @@ kubectl create secret generic idea-validator-secrets \
 
 The manifest consumes only the keys it references. Postgres requires `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`; M13 can compose its PostgreSQL URL from those components. Add `JWT_SECRET` if gateway sessions need a stable signing key. The partner’s provider/API keys remain local environment secrets.
 
+The Postgres pod uses a short-lived root init container to set the local-path volume owner to the image's `postgres` UID (70); the PostgreSQL server container itself remains non-root. This avoids the official image's `initdb` permission error on a newly provisioned local-path volume.
+
 ## 3. Build and deploy
 
 Build and publish all 14 service images to the repository's GHCR namespace, then deploy a commit-tagged image set. The GitHub and Jenkins workflows use the same repository path.

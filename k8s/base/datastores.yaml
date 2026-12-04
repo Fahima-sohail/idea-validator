@@ -32,6 +32,29 @@ spec:
         runAsUser: 70
         runAsGroup: 70
         fsGroup: 70
+      initContainers:
+        - name: fix-data-permissions
+          image: postgres:16.6-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "chown -R 70:70 /var/lib/postgresql/data"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN"]
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
       containers:
         - name: postgres
           image: postgres:16.6-alpine

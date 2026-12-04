@@ -103,3 +103,16 @@ def test_deploy_script_renders_the_tag_before_applying_manifests():
     assert 's#:IMAGE_TAG#:' in script
     assert "kubectl apply -f -" in script
     assert "kubectl set image" not in script
+
+
+def test_postgres_initializes_local_path_volume_with_postgres_ownership():
+    resources = load_resources()
+    postgres = next(item for item in resources if item["kind"] == "StatefulSet")
+    pod = postgres["spec"]["template"]["spec"]
+    fix_permissions = next(item for item in pod["initContainers"] if item["name"] == "fix-data-permissions")
+
+    assert fix_permissions["command"] == ["sh", "-c", "chown -R 70:70 /var/lib/postgresql/data"]
+    assert fix_permissions["securityContext"]["runAsUser"] == 0
+    assert fix_permissions["securityContext"]["capabilities"]["add"] == ["CHOWN"]
+    assert pod["securityContext"]["runAsUser"] == 70
+    assert pod["containers"][0]["securityContext"]["runAsNonRoot"] is True
