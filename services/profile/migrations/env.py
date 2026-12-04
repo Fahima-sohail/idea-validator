@@ -7,6 +7,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from services.profile.models import Base
+from services.kb.models import KbBase
 
 config = context.config
 if config.config_file_name is not None:
@@ -14,7 +15,7 @@ if config.config_file_name is not None:
 url = os.environ.get("DATABASE_URL")
 if url:
     config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
-target_metadata = Base.metadata
+target_metadata = [Base.metadata, KbBase.metadata]
 
 
 def run_migrations_offline() -> None:

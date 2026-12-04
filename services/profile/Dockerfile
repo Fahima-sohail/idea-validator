@@ -9,6 +9,7 @@ WORKDIR /app
 COPY --from=build /install /usr/local
 COPY libs/ ./libs/
 COPY services/profile/ ./services/profile/
+COPY services/kb/models.py ./services/kb/models.py
 ENV PYTHONPATH=/app M2_CACHE_TTL_SECONDS=3600
 USER app
 EXPOSE 8000

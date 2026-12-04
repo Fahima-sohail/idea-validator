@@ -1,6 +1,6 @@
 # Handoff to Person 2
 
-Initial audit recorded 2026-12-03 on `chore/handoff`; M11, M5, M4, and M2 follow-ups were implemented 2026-12-04 on `feat/verdict`, `feat/tools`, `feat/scouts`, and `feat/profile`. Source evidence is the local repository, full/targeted tests, the recorded Docker Compose smoke run below, live service probes, and isolated Postgres/Redis integration tests. The stack is not an end-to-end working product.
+Initial audit recorded 2026-12-03 on `chore/handoff`; follow-ups are on `feat/verdict`, `feat/tools`, `feat/scouts`, `feat/profile`, and the current `feat/kb` work. Source evidence is the local repository, full/targeted tests, the recorded Docker Compose smoke run below, live service probes, and isolated Postgres/Redis integration tests. The stack is not an end-to-end working product.
 
 ## What works
 
@@ -10,12 +10,14 @@ Initial audit recorded 2026-12-03 on `chore/handoff`; M11, M5, M4, and M2 follow
 - M11 on `feat/verdict` implements the deterministic YAML-configured rules, with 18 targeted tests and live container checks passing.
 - M5 on `feat/tools` now mediates API fetches through an exact host allow-list, robots check, per-domain rate window, disk cache, page budget and sanitizer. Its 12 local mock-server tests pass. Rebuilt image `tools-local` returned `/health` 200, `/ready` 200, rejected a non-allow-listed domain with HTTP 403, and exposed all three counters at `/metrics`.
 - M4 on `feat/scouts` provides an on-demand CLI for HN, public GitHub repository search, and Product Hunt. It calls only M5 `/fetch`, writes public-only JSONL, and has fixture tests for each source, empty results, malformed items, and retries. Live counts and failures are recorded in `docs/scouts.md`: 10 GitHub rows; HN denied by robots; Product Hunt returned 401 pending `PRODUCTHUNT_TOKEN`. No Kubernetes CronJob was created.
+- M6/M6i code on `feat/kb` provides Postgres tables/migration, repeatable JSONL ingestion, SQLite-Vec persisted vectors, FTS5 keyword search, reciprocal-rank reranking, source/date/niche filters and fixture coverage. `tests/test_kb.py` passes 5 tests. Real model execution is blocked because the BGE download failed DNS resolution to `huggingface.co`; only 10 raw GitHub rows exist, so the 1,500-card/3-source goal is unmet and no DB count is reported.
+- The current M6 fixture run is `5 passed in 5.74s`. The full suite did not complete here: it hung in the existing async critic route test because Windows `asyncio` could not create its local socketpair in this restricted environment; the timeout stack was captured from `socket.accept()` in `_fallback_socketpair`.
 - M8, M9, hosted M10 interface, M12 and M13 core code are present. The full repository suite passed after the M5 retry-header addition: `python -m pytest -q` → `61 passed in 30.90s`.
 - After the M4 implementation, `python -m pytest -q` passed with `69 passed in 15.77s`; this is the latest full-suite result on `feat/scouts`.
 - After M2 and Gateway integration, `python -m pytest -q` passed with `69 passed, 3 skipped in 19.08s`. The three skips are the DB-dependent M2 tests, which passed separately against isolated Compose services (`3 passed in 2.91s`).
 - M2's targeted integration suite passed against isolated Compose services: `3 passed in 2.91s`; its container built and `/ready` passed. A live Gateway→M2 signup/login/profile read-write flow returned HTTP 201/200/200.
 - Docker Compose has Postgres, Redis and the 14 application service names. At the recorded smoke run, six services were still STUBs; the current branch has M5 and M11 implementations but still cannot complete a real verdict.
-- Dataset scaffolds are on separate branch `feat/datasets` at `16cb68a`; they intentionally contain no real-card examples, ideas or queries pending M6 data.
+- Dataset scaffolds are on separate branch `feat/datasets` at `16cb68a`; they contain no real-card examples, ideas or queries pending sufficient M6 data.
 
 ## How to run
 
@@ -48,7 +50,7 @@ UI: `http://localhost:8080`; gateway: `http://localhost:8000`. Run the Python te
 | orchestrator (M3) | `orchestrator:8000` | implemented, blocked by dependencies |
 | scouts (M4) | `scouts:8000` | implemented on `feat/scouts`; scheduled CronJob remains Person 2 |
 | tools (M5) | `tools:8000` | implemented on `feat/tools`; container health/ready verified |
-| kb (M6) | `kb:8000` | STUB |
+| kb (M6) | `kb:8000` | implementation on `feat/kb`; real readiness/search needs BGE weights |
 | analyst (M7) | `analyst:8000` | STUB |
 | ideation (M8) | `ideation:8000` | implemented, integration gaps |
 | validators (M9) | `validators:8000` | implemented, depends on unavailable KB/scorer paths |
@@ -116,19 +118,19 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 
 ## Stubs
 
-- M6 Knowledge Base and M7 Analyst: container-only STUBs on `feat/profile`.
+- M6 code is on `feat/kb`; real ingestion/search remains STUB until model weights are available, and the 1,500-card target is unmet. M7 Analyst remains a container STUB.
 - M10 local fine-tuned model serving: Person 2 STUB. Hosted scoring interface is implemented.
 - M10t fine-tuning dataset/training/comparison: only draft scaffolds and a manual reviewer are present on `feat/datasets`; no examples, labels, training or comparison results.
 - M13 dashboard, evaluation harness and drift reports: not started (Person 2). M13 core is present, but caps are unset.
 - M2 cache endpoints are implemented, but M3 verdict and M6 retrieval code do not call them yet; cache behavior is verified directly at the M2 service layer.
 - M12 approval persistence and M3 version-2 snapshots remain process-local until their M2 repositories are wired.
 - M1 answer/approval resume, idea version lookup and comparison routes currently return 501 where the corresponding contracts/backends are not implemented.
-- Rubric real-card examples and KB-derived counts are unavailable because M6 is absent. The raw source snapshot currently has 10 GitHub rows and no successful HN/Product Hunt rows; it is not a KB or 1,500 idea cards.
+- The raw source snapshot currently has 10 GitHub rows and no successful HN/Product Hunt rows; it is not a KB or 1,500 idea cards. M6 source code is now on `feat/kb`; the real BGE model download failed due DNS, so no DB card count is available from this session.
 
 ## Known bugs and limits
 
 - The recorded pre-M11 Compose smoke had seven `/ready` failures. On `feat/verdict`, M6, missing gate assessments (estimated hours and duplicate assessment), and positive M13 budget limits remain Validate blockers. Compose has not yet been rebuilt to verify M11 readiness.
-- The local Compose PostgreSQL public-table query returned only `traces_index`; it did not contain a card table. `Test-Path data` returned `False`, and `services/kb/STUB.md` confirms no KB implementation. Therefore raw item/card counts cannot be reported from a database. This is unavailable data, not a measured zero-card KB.
+- The prior local Compose PostgreSQL query returned only `traces_index`; the new M6 migration has not been applied in this session because Docker Desktop was unavailable. `data/raw/github/2026-12-04.jsonl` has 10 rows, but there is no queried KB card count from this session. This is unavailable database evidence, not a measured zero-card KB.
 - On `feat/datasets`, `finetune/data/draft.jsonl` has 0 rows, `eval/labelled/ideas.csv` has only its header, and `eval/retrieval/queries_draft.csv` has only its header. The 300 examples, 30 evaluation candidates, 20 retrieval queries and dimension/score-level counts remain unfulfilled until real cards exist.
 - Gateway auth/profile persistence now uses M2 Postgres, and M2 cache uses Redis. M3/M6 have not connected as cache clients; gateway JWT signing is process-local if `JWT_SECRET` is unset, and workflow/session records remain process-local.
 - Do not use the smoke-only synthetic request as a product result; it failed before a verdict.
@@ -136,7 +138,7 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 ## Suggested Person 2 order
 
 1. Merge M2 and agree its trace-index migration with M13; wire M2 repositories for M12 approvals and M3 version-2 snapshots. Connect M3 verdict and M6 retrieval paths to the versioned Redis cache.
-2. Merge M11, M5, and M4 in dependency order (or review stacked PRs); supply `PRODUCTHUNT_TOKEN` and resolve the HN robots restriction only if the source permits it. Then implement M6i/M6 and verify the 1,500-card target before producing any model/evaluation examples.
+2. Merge M11, M5, M4, M2, then M6 in the stacked branch order (`feat/verdict` → `feat/tools` → `feat/scouts` → `feat/profile` → `feat/kb`). Supply a valid `PRODUCTHUNT_TOKEN`; collect through official/robots-permitted endpoints. Download the approved BGE model on a network-enabled machine. Then query real card counts and continue collection toward 1,500 across 3 sources before producing any model/evaluation examples.
 3. Have M9/M6 provide grounded estimated build hours and duplicate assessments to M11; configure explicit, team-approved positive M13 budget caps.
 4. Implement M7 and integrate M8/M9 evidence and endpoint contracts; rerun Validate and Discover workflows with real cards.
 5. Build M10 local serving and M10t fine-tuning using reviewed real-card examples, then compare hosted/base/fine-tuned outputs and report confusion matrices.
@@ -215,6 +217,12 @@ The P1-8 through P1-13 items below are copied from `docs/OPEN_QUESTIONS.md` on t
 - **Guide §5:** The API sources have different published quota units. M5 caps GitHub by unauthenticated requests/hour and Product Hunt by requests/window; Product Hunt's official GraphQL quota is complexity-based, which M5 does not estimate. Upstream 429s are surfaced; confirm whether M4 should store rate-limit headers for scheduling/backoff.
 - **Project §4 and Guide §5:** M5 keeps GitHub public-only by not attaching `GITHUB_TOKEN`, since an unrestricted PAT could expose private data. Confirm that public unauthenticated GitHub collection is sufficient; if a token is required, scope and enforce it to public data only.
 - **Guide §9.3:** M5 code, Compose cache volume and unit tests are present, but the Kubernetes NetworkPolicy that restricts internet egress to M5 remains Person 2/M14 work.
+
+### P1-6 Knowledge Base and Ingestion
+
+- **Project §4 and Guide §§2–3:** `feat/kb` adds M6/M6i code and fixture tests. Applying the migration and running real ingestion still require reachable Postgres and BGE model weights.
+- **Project §4 (M6i):** Current raw collection has 10 GitHub records only; the 1,500-card/3-source target remains unmet. HN is denied by M5 robots checks and Product Hunt returned 401. Supply a valid `PRODUCTHUNT_TOKEN`; do not bypass robots for HN.
+- **Guide §3:** M6's added search contract fields and vector/ranking choices are recorded in `docs/api/m6.md` and `docs/decisions/001-kb-stack.md`.
 
 ### P1-5 Profile and Cache
 
