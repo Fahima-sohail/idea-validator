@@ -4,12 +4,26 @@ This runbook implements the infrastructure groundwork in Guide §§8–9.3. Run 
 
 ## 1. Create a local Calico cluster
 
-The pinned Kind node and Calico versions are recorded in `k8s/kind-config.yaml` and `k8s/calico-version.txt`. The Kind cluster disables its default CNI so Calico enforces the NetworkPolicies (Guide §9.3).
+The pinned Kind node and Calico versions are recorded in `k8s/kind-config.yaml` and `k8s/calico-version.txt`. The Kind cluster disables its default CNI so Calico enforces the NetworkPolicies (Guide §9.3). For Kubernetes 1.36 and later, Calico requires its `projectcalico.org` CRDs to be installed before the Tigera Operator and custom resources.
 
 ```sh
 kind create cluster --name idea-validator --config k8s/kind-config.yaml
 CALICO_VERSION="$(cat k8s/calico-version.txt)"
+kubectl create -f "https://raw.githubusercontent.com/projectcalico/calico/${CALICO_VERSION}/manifests/v3_projectcalico_org.yaml"
 kubectl create -f "https://raw.githubusercontent.com/projectcalico/calico/${CALICO_VERSION}/manifests/tigera-operator.yaml"
+kubectl rollout status deployment/tigera-operator -n tigera-operator --timeout=5m
+kubectl create -f "https://raw.githubusercontent.com/projectcalico/calico/${CALICO_VERSION}/manifests/custom-resources.yaml"
+kubectl wait --for=condition=Ready nodes --all --timeout=5m
+kubectl wait --for=condition=Available deployment/calico-kube-controllers -n calico-system --timeout=5m
+```
+
+If the operator was already created before the CRDs, as in the first setup attempt, do not recreate the cluster or operator. Install the missing CRD bundle, wait until it is registered, then create Calico's custom resources:
+
+```sh
+CALICO_VERSION="$(cat k8s/calico-version.txt)"
+kubectl create -f "https://raw.githubusercontent.com/projectcalico/calico/${CALICO_VERSION}/manifests/v3_projectcalico_org.yaml"
+kubectl wait --for=condition=Established crd --all --timeout=2m
+kubectl rollout status deployment/tigera-operator -n tigera-operator --timeout=5m
 kubectl create -f "https://raw.githubusercontent.com/projectcalico/calico/${CALICO_VERSION}/manifests/custom-resources.yaml"
 kubectl wait --for=condition=Ready nodes --all --timeout=5m
 kubectl wait --for=condition=Available deployment/calico-kube-controllers -n calico-system --timeout=5m
