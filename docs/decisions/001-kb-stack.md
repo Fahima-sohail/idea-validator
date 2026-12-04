@@ -6,7 +6,7 @@ Status: DRAFT, implementation branch `feat/kb`.
 
 - Store canonical cards, sources, chunks and ingestion runs in the existing Postgres application database, following Guide Figure 1. The new `002_kb_schema` migration adds the M6 tables.
 - Use SQLite-Vec `0.1.9` as an embedded vector index in the single file `data/vector_store/kb.sqlite3` (configured by `VECTOR_DB_PATH`). It is persisted on the `kb-vector-data` Compose volume. FTS5 in the same SQLite file provides keyword retrieval.
-- Use FastEmbed `0.9.1` with `BAAI/bge-small-en-v1.5` (384 dimensions). Its supported-model metadata reports `0.067 GB` (about 67.4 MB). Its cache is configured separately and ignored by Git.
+- Use FastEmbed `0.9.1` with `BAAI/bge-small-en-v1.5` (384 dimensions). Its supported-model metadata reports `0.067 GB` (about 67.4 MB). Its local cache is `.cache/fastembed`, ignored by Git and bind-mounted into Compose.
 - Combine vector and keyword ranks with reciprocal rank fusion, then apply date, source and niche filters and return evidence chunks retaining `card_id#cN` ids.
 
 ## Verification

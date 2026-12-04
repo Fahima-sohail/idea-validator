@@ -97,7 +97,7 @@ services:
       FASTEMBED_CACHE_PATH: /app/model-cache
     volumes:
       - kb-vector-data:/app/data/vector_store
-      - fastembed-model-cache:/app/model-cache
+      - ./.cache/fastembed:/app/model-cache
     depends_on:
       profile: { condition: service_healthy }
     healthcheck:
@@ -119,7 +119,7 @@ services:
     volumes:
       - ./data/raw:/app/data/raw:ro
       - kb-vector-data:/app/data/vector_store
-      - fastembed-model-cache:/app/model-cache
+      - ./.cache/fastembed:/app/model-cache
     depends_on:
       profile: { condition: service_healthy }
   analyst:
@@ -173,4 +173,3 @@ volumes:
   traces-data-v2:
   tools-cache-data:
   kb-vector-data:
-  fastembed-model-cache:
