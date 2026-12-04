@@ -94,3 +94,12 @@ def test_egress_policy_keeps_public_internet_access_on_tools_only():
             continue
         for rule in policy["spec"].get("egress", []):
             assert all("ipBlock" not in destination for destination in rule.get("to", []))
+
+
+def test_deploy_script_renders_the_tag_before_applying_manifests():
+    script = (Path(__file__).parents[1] / "scripts" / "deploy_k8s.sh").read_text()
+
+    assert "kubectl kustomize k8s/base" in script
+    assert 's#:IMAGE_TAG#:' in script
+    assert "kubectl apply -f -" in script
+    assert "kubectl set image" not in script
