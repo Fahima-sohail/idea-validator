@@ -23,7 +23,7 @@
 
 - **Guide §2.3 and §7:** The trace example has no page count or explicit fallback/approval/injection metric signal fields. Added `pages` and `signals` to the shared trace record so M13 can enforce page caps and report the requested counters.
 - **Guide §7:** The spec requires token, page, step and cost caps but gives no numerical values. `config/agentops.yaml` leaves them unset; AgenticOps `/ready` and budget checks remain unavailable until the team sets positive limits.
-- **Guide §2.3 and Figure 1:** The existing M2 `traces_index` schema is absent from this checkout. M13 creates a PostgreSQL table with `run_id`, `step_id`, metadata, path and JSONB record fields. Confirm this schema against the M2 migration before merging both services.
+- **Guide §2.3 and Figure 1:** M2's migration now combines the Figure 1 trace summary columns with the per-step `TraceRecord` fields used by M13. Confirm this combined schema against the deployed database before merging both services.
 - **Guide §3 (M13), Guide §7:** Added `/budget/check` for M3 preflight; no budget-check endpoint or request shape is specified in the Guide.
 - **Project §3.2 and Guide §3:** Added M3 `/validate`, `/validate/version2` requests and `changes_result` on clarifying questions. The caller marks whether the missing answer can affect the verdict; M3 asks only marked questions.
 - **Project §3.2:** M3 calls M11 once before the challenge and again with critic-accepted objections because the workflow orders verdict before challenge while the verdict rules apply challenge adjustments. Confirm this two-pass interpretation with the M11 implementation.
@@ -41,18 +41,18 @@
 ## P1-12 Gateway and UI
 
 - **Guide §3:** The public API table names paths and purposes but does not define payloads for answers, approvals, what-if, comparison, or idea versions. Implemented the clearly stated public routes; answer/approval resume and comparison/version lookup remain unavailable until those contracts and M2/M3 repositories are agreed.
-- **Guide §3 and Project §4 (M1):** M2 auth/profile service is absent from this checkout. Gateway temporarily stores accounts and profiles in a local SQLite file (`GATEWAY_DB_PATH`) so signup/login/profile can work standalone. Move this repository into M2 when its service is merged.
+- **Guide §3 and Project §4 (M1/M2):** M1 delegates account/profile persistence to M2 and signs JWTs after M2 verifies credentials. `JWT_SECRET` must be configured outside development; cache callers in M3/M6 remain unwired.
 - **Project §2 (U2, U6, U8, U9) and Guide §3:** M11, M2 history and detailed verdict-card response schemas are absent. UI currently displays returned workflow JSON and simple ranked proposal cards; evidence-linked six-dimension rendering, per-claim controls, and two-idea comparison require the actual M11/M2 response contracts.
 - **Project §2 (U3–U5):** No specified M3 answer/resume endpoint or approval protocol exists. Gateway `/answer` and `/approve` are present but return 501 until M3 implements a matching resume contract; live SSE uses M13 trace polling and is process-local for the terminal status.
-- **Project §4 (M1):** The rate limit is an adjustable process-local default of 60 requests per minute per client address. The spec requires rate limiting but sets no rate or shared-storage requirement; confirm the operational setting and add Redis coordination when M2/Redis is integrated.
+- **Project §4 (M1):** The rate limit is an adjustable process-local default of 60 requests per minute per client address. The spec requires rate limiting but sets no rate or shared-storage requirement; Redis coordination is still needed for multi-replica deployment.
 - **Guide §3 (POST `/ideas/{id}/whatif`):** No request shape is defined for applying a what-if. The UI requires the student to review a proposed change, places that text in the idea summary, then requests M3 version 2 with `changed_fields: ["idea"]`. Confirm whether a suggestion should update another idea field instead.
 
 ## P1-13 Containers and smoke test
 
-- **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at containerization time. Their Compose services and multi-stage Dockerfiles are explicitly marked STUB; `/ready` returns 503. Replace these stubs with the module branches before accepting readiness or a Validate run.
+- **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at initial containerization. M2, M4, M5, and M11 now have feature-branch implementations; M6 and M7 remain STUBs with failing `/ready`. Merge the implemented branches and rebuild before accepting readiness or a Validate run.
 - **Guide §7:** M13's config has no numeric budget limits because the spec gives none. Its `/ready` remains unavailable until the team selects positive limits; no values were invented for Compose.
 - **Guide §4.4:** Docker build context is the repository root so service images can copy shared schemas and code. Root `.dockerignore` is the active ignore file for Compose builds; each service also has `.dockerignore` for direct service-context builds.
-- **Guide §4.3:** Compose contains PostgreSQL and Redis plus all 14 app service names, but the Redis instance is not yet wired into the gateway's temporary local account store; move that state to M2 before multi-replica use.
+- **Guide §4.3:** Compose contains PostgreSQL and Redis plus all 14 app service names; M2 uses both stores, while M1's rate limiter and M3/M6 cache clients still need multi-replica/shared-cache integration.
 
 ## P1-4 Verdict Engine
 
@@ -72,3 +72,12 @@
 - **Project §4 (M4), Guide §5:** The source documentation specifies per-domain rate limits/back-off but gives no local operational targets. `config/scouts.yaml` uses HN 60 requests/min, GitHub's documented unauthenticated search quota of 10/min, and Product Hunt 50 requests/15 min (also matching the current M5 cap). Review the HN/Product Hunt operational caps before scheduled collection.
 - **Guide §5:** Product Hunt's GraphQL quota is complexity-based (6,250 points per 15 minutes) and request complexity depends on selected fields. M4 selects name/tagline/description/URL fields and does not estimate complexity; the requested `first` value has no documented maximum in the official schema reference.
 - **Project §4 (M4):** M4 provides the on-demand CLI and container readiness routes. A scheduled CronJob is Kubernetes/platform configuration and remains Person 2/M14 work, per the task split.
+## P1-5 Profile and Cache (added 2026-12-04)
+
+- **Guide §3 and Figure 1:** The Guide specifies M2 tables but no internal route contract. Added `POST /users`, `POST /users/authenticate`, profile GET/PUT, and versioned cache GET/PUT in `services/profile/routes.py`, using ADDED shared request/response schemas. Confirm these internal paths and envelopes with M1/M13 integration.
+- **Guide Figure 1 and Guide §2.1:** `StudentProfile` uses `hours_per_week` and `team_size`, while the Figure 1 table names `hours` and `team`. M2 stores the JSON schema fields in those Figure 1 columns and adds `weeks_available`, `compute`, and `interests` from the Guide profile example. Confirm this mapping.
+- **Project §4 (M2):** Added `profiles.version` so cache keys can include the profile version; this storage field is not shown in Figure 1. Redis cache keys include this version and the supplied rubric version. M2 defaults `M2_CACHE_TTL_SECONDS` to 3,600 seconds because no TTL value is specified; tune it if needed.
+- **Guide Figure 1, Guide §2.3, M13:** `traces_index` combines Figure 1's `run_id/cost/latency/status` with the per-step fields consumed by M13. The migration adds summary columns to an existing M13-created trace table, and M13 writes them when indexing. Confirm the merged schema before deployment.
+- **Project §4 (M2):** M1 delegates account/profile persistence to M2; JWT signing remains in M1. M2's user routes are internal-network endpoints and have no route-level service token; M14 NetworkPolicy must restrict access to the gateway.
+- **Project §4 (M2), M3/M6:** The versioned cache API is implemented, but M3 verdict and M6 retrieval callers are not wired to it yet. Agree the cache key identity/invalidation fields with those services before relying on cache hits in production.
+- **Project §4 (M2), M1:** M1 issues stateless JWTs after M2 password verification. There is no persisted session/revocation table; confirm that stateless JWT logout/revocation behavior is sufficient for the assignment.

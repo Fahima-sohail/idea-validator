@@ -7,10 +7,22 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    ports: ["127.0.0.1:5433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   redis:
     image: redis:7.4.2-alpine
     volumes:
       - redis-data:/data
+    ports: ["127.0.0.1:6380:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   gateway:
     image: idea-validator/gateway:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/gateway/Dockerfile }
@@ -24,8 +36,11 @@ services:
       AGENTOPS_BASE_URL: http://agentops:8000
       CRITIC_BASE_URL: http://critic:8000
       VERDICT_BASE_URL: http://verdict:8000
+      PROFILE_BASE_URL: http://profile:8000
     ports: ["8000:8000"]
     volumes: ["gateway-data-v2:/app/data"]
+    depends_on:
+      profile: { condition: service_healthy }
   ui:
     image: idea-validator/ui:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/ui/Dockerfile }
@@ -34,7 +49,18 @@ services:
   profile:
     image: idea-validator/profile:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/profile/Dockerfile }
-    environment: { STUB_SERVICE_NAME: profile }
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      REDIS_URL: redis://redis:6379/0
+      M2_CACHE_TTL_SECONDS: ${M2_CACHE_TTL_SECONDS:-3600}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   orchestrator:
     image: idea-validator/orchestrator:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/orchestrator/Dockerfile }

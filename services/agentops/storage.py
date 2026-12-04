@@ -36,24 +36,32 @@ class SqlTraceIndex:
                     ts TIMESTAMPTZ NOT NULL,
                     path TEXT NOT NULL,
                     record_json JSONB NOT NULL,
+                    cost NUMERIC NULL,
+                    latency NUMERIC NULL,
+                    status TEXT NULL,
                     PRIMARY KEY (run_id, step_id)
                 )
             """))
             conn.execute(text("""
                 INSERT INTO traces_index
-                    (run_id, step_id, parent_step, agent, kind, tool, ts, path, record_json)
+                    (run_id, step_id, parent_step, agent, kind, tool, ts, path, record_json,
+                     cost, latency, status)
                 VALUES
                     (:run_id, :step_id, :parent_step, :agent, :kind, :tool,
-                     CAST(:ts AS timestamptz), :path, CAST(:record_json AS jsonb))
+                     CAST(:ts AS timestamptz), :path, CAST(:record_json AS jsonb),
+                     :cost, :latency, :status)
                 ON CONFLICT (run_id, step_id) DO UPDATE SET
                     parent_step=EXCLUDED.parent_step, agent=EXCLUDED.agent, kind=EXCLUDED.kind,
                     tool=EXCLUDED.tool, ts=EXCLUDED.ts, path=EXCLUDED.path,
-                    record_json=EXCLUDED.record_json
+                    record_json=EXCLUDED.record_json, cost=EXCLUDED.cost,
+                    latency=EXCLUDED.latency, status=EXCLUDED.status
             """), {
                 "run_id": record.run_id, "step_id": record.step_id,
                 "parent_step": record.parent_step, "agent": record.agent,
                 "kind": record.kind, "tool": record.tool, "ts": record.ts,
                 "path": str(path), "record_json": record.model_dump_json(),
+                "cost": record.cost_usd, "latency": record.latency_ms,
+                "status": "error" if record.error else "ok",
             })
 
 
