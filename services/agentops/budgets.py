@@ -11,7 +11,7 @@ class BudgetLimits:
     cost_usd: float
 
     @classmethod
-    def from_mapping(cls, values: dict) -> "BudgetLimits":
+    def from_mapping(cls, values: dict) -> BudgetLimits:
         limits = cls(
             tokens=int(values["tokens"]), pages=int(values["pages"]),
             steps=int(values["steps"]), cost_usd=float(values["cost_usd"]),

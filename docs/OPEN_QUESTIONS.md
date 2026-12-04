@@ -1,5 +1,17 @@
 # Open questions
 
+## Platform foundation (Guide §§8–9.3, Project §4 M13–M14)
+
+- **Guide §9.1:** The API gateway autoscaler is required, but target utilization and minimum/maximum replicas are not specified. No HPA was added until the team chooses those values.
+- **Guide §9.1–9.2:** Resource requests/limits reuse the example in Guide §9.2 because measured values (`kubectl top`) are unavailable without a running cluster. Measure and tune before treating them as final.
+- **Guide §9.1:** PVC requests are initial local-development defaults, not requirements or measured capacity. Confirm storage class and sizing for the target cluster.
+- **Guide §9.1:** The vector-store product and M6 persistence contract are not defined in this checkout. Add a vector database only after M6 is selected/merged.
+- **Guide §9.2:** The example Scout CronJob uses `--source hn`, but the current M4 service is a stub and its command contract is unavailable. Do not schedule it until M4 implements and documents that CLI.
+- **Guide §9.1 and Figure 3:** Ingress class, hostnames, and DNS/TLS are cluster-specific and not defined. The sample Ingress hosts need confirmation for the actual cluster/controller.
+- **Guide §8:** Retrieval quality thresholds and a real evaluation dataset are absent because Hacker News/M6 data is pending. The CI job marks this quality gate `STUB:` rather than reporting fabricated results.
+- **Project §4 M13, Guide §7/§10:** Evaluation and drift schemas/baselines are not defined and labelled data is absent. Dashboard evaluation/drift reporting and nightly evaluation remain `STUB:`.
+- **Guide §9.1:** The GHCR image namespace in the workflow is based on the configured repository owner. Confirm package visibility and Jenkins credentials before publishing/deploying.
+
 ## P1-8 scorer
 
 - **Project §4 (M9), Project §5.1 (six dimensions), Guide §3 (M10 `/score`), Guide §10:** M9 names four scorers but the verdict has six dimensions. Implemented a fifth scorer group for Learning, as requested. Confirm whether Learning should remain a separate fifth scorer.

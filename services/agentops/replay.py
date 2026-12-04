@@ -6,8 +6,9 @@ import importlib
 import json
 import os
 from collections import defaultdict, deque
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from libs.schemas import TraceRecord
 

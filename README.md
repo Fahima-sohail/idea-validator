@@ -40,6 +40,8 @@ docker compose down
 
 ## Current implementation boundary
 
-This repository contains implementations for M1, M3, M8, M9, M10 hosted interface, M11 deterministic verdict rules (on `feat/verdict`), M12, and M13 core. M2, M4, M5, M6, and M7 are explicit `STUB:` containers with `/health` and a failing `/ready`; they do not implement their modules. M11 requires estimated-hours and duplicate gate assessments that current M9 does not yet provide, and M13's budget caps remain unconfigured. Compose therefore represents the whole service topology but is not a runnable end-to-end product yet. `scripts/smoke_test.sh` reports readiness failures and does not claim the synthetic Validate request is a real project result.
+This repository contains implementations for M1, M3, M8, M9, M10 hosted interface, M11 deterministic verdict rules, M12, and M13 core. M2, M4, M5, M6, and M7 are explicit `STUB:` containers with `/health` and a failing `/ready`; they do not implement their modules. M11 requires estimated-hours and duplicate gate assessments that current M9 does not yet provide, and M13's budget caps remain unconfigured. Compose represents the whole service topology but is not a runnable end-to-end product yet. `scripts/smoke_test.sh` reports readiness failures and does not claim the synthetic Validate request is a real project result.
 
-P1-13's Dockerfile and Compose files follow Guide §§4.3–4.4. Kubernetes manifests remain Person 2's task.
+## Platform foundation
+
+See [docs/platform.md](docs/platform.md) for the Kind/Calico setup, secrets, image deployment, smoke checks, rollback, GitHub Actions and Jenkins configuration. `k8s/base` contains the deployable topology and default-deny egress policies; [docs/SCREENSHOT_CHECKLIST.md](docs/SCREENSHOT_CHECKLIST.md) tracks the real evidence screenshots required by Project §6. This foundation is not represented as a verified live cluster: M2/M4/M5/M6/M7, M13 budget caps, retrieval evaluation data, dashboard evaluation/drift, and production ingress/autoscaler settings remain pending.

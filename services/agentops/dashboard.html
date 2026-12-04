@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AgenticOps dashboard</title>
+    <style>
+      :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #17212b; background: #f3f6f8; }
+      body { margin: 0; }
+      main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+      header { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+      h1 { margin: 0 0 6px; font-size: clamp(1.7rem, 3vw, 2.4rem); }
+      p { color: #52616b; }
+      button, input { font: inherit; }
+      button { border: 0; border-radius: 8px; padding: 10px 14px; color: white; background: #155e75; cursor: pointer; }
+      button:hover { background: #0e495c; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+      .card, section { background: white; border: 1px solid #dce4e8; border-radius: 12px; padding: 18px; }
+      .card h2 { margin: 0 0 10px; color: #52616b; font-size: .9rem; font-weight: 600; }
+      .value { font-size: 1.7rem; font-weight: 700; overflow-wrap: anywhere; }
+      section { margin-top: 18px; }
+      section h2 { margin: 0 0 14px; }
+      .muted { color: #657782; }
+      .notice { border-left: 4px solid #d68b18; background: #fff7e7; padding: 12px 14px; border-radius: 6px; }
+      .run-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+      .run-button { background: #e8f1f4; color: #15495b; }
+      .run-button:hover { background: #d8e8ed; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f5f7f8; padding: 14px; border-radius: 8px; max-height: 440px; overflow: auto; }
+      .error { color: #a11b1b; }
+      @media (max-width: 560px) { header { flex-direction: column; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>AgenticOps dashboard</h1>
+          <p>Trace and budget metrics recorded by M13.</p>
+        </div>
+        <button id="refresh" type="button">Refresh metrics</button>
+      </header>
+
+      <p id="status" class="muted" role="status">Loading metrics…</p>
+      <div class="grid" aria-live="polite">
+        <article class="card"><h2>Cache hit rate</h2><div class="value" id="cache-rate">—</div></article>
+        <article class="card"><h2>Fallbacks</h2><div class="value" id="fallbacks">—</div></article>
+        <article class="card"><h2>Approvals</h2><div class="value" id="approvals">—</div></article>
+        <article class="card"><h2>Blocked injections</h2><div class="value" id="injections">—</div></article>
+      </div>
+
+      <section>
+        <h2>Cost by run</h2>
+        <p class="muted">Values come from recorded trace cost fields.</p>
+        <div id="runs" class="run-list"></div>
+        <p id="empty-runs" class="muted">No trace runs are recorded yet.</p>
+      </section>
+
+      <section>
+        <h2>Average latency by agent</h2>
+        <div id="latencies" class="run-list"></div>
+        <p id="empty-latencies" class="muted">No agent latency measurements are recorded yet.</p>
+      </section>
+
+      <section>
+        <h2>Run trace</h2>
+        <label for="run-id">Run ID</label>
+        <input id="run-id" autocomplete="off">
+        <button id="load-trace" type="button">Load trace</button>
+        <pre id="trace" aria-live="polite">Select a run to inspect its step, agent, latency and cost fields.</pre>
+      </section>
+
+      <section class="notice" aria-label="Pending evaluation features">
+        <strong>STUB: evaluation and drift reports are not available yet.</strong>
+        <p>They require the real evaluation set and model runs. This dashboard does not display placeholder scores.</p>
+      </section>
+    </main>
+    <script>
+      const byId = (id) => document.getElementById(id);
+      const setText = (id, value) => { byId(id).textContent = value; };
+
+      function addRunButton(runId, cost) {
+        const button = document.createElement("button");
+        button.className = "run-button";
+        button.type = "button";
+        button.textContent = `${runId} · $${Number(cost).toFixed(4)}`;
+        button.addEventListener("click", () => {
+          byId("run-id").value = runId;
+          loadTrace();
+        });
+        byId("runs").append(button);
+      }
+
+      function addLatency(agent, latency) {
+        const item = document.createElement("span");
+        item.className = "run-button";
+        item.textContent = `${agent}: ${Number(latency).toFixed(1)} ms`;
+        byId("latencies").append(item);
+      }
+
+      async function refreshMetrics() {
+        setText("status", "Loading metrics…");
+        byId("runs").replaceChildren();
+        byId("latencies").replaceChildren();
+        try {
+          const response = await fetch("/metrics", { headers: { Accept: "application/json" } });
+          if (!response.ok) throw new Error(`Metrics request failed (${response.status})`);
+          const data = await response.json();
+          setText("cache-rate", `${(Number(data.cache_hit_rate || 0) * 100).toFixed(1)}%`);
+          setText("fallbacks", String(data.fallbacks ?? 0));
+          setText("approvals", String(data.approvals ?? 0));
+          setText("injections", String(data.blocked_injections ?? 0));
+          for (const [runId, cost] of Object.entries(data.cost_per_run || {})) addRunButton(runId, cost);
+          for (const [agent, latency] of Object.entries(data.latency_per_agent_ms || {})) addLatency(agent, latency);
+          byId("empty-runs").hidden = Object.keys(data.cost_per_run || {}).length > 0;
+          byId("empty-latencies").hidden = Object.keys(data.latency_per_agent_ms || {}).length > 0;
+          setText("status", "Metrics loaded from M13 trace records.");
+        } catch (error) {
+          setText("status", error.message || "Could not load metrics.");
+          byId("status").className = "error";
+        }
+      }
+
+      async function loadTrace() {
+        const runId = byId("run-id").value.trim();
+        if (!runId) {
+          setText("trace", "Enter a run ID or select one above.");
+          return;
+        }
+        setText("trace", "Loading trace…");
+        try {
+          const response = await fetch(`/runs/${encodeURIComponent(runId)}/trace`, { headers: { Accept: "application/json" } });
+          if (!response.ok) throw new Error(`Trace request failed (${response.status})`);
+          const records = await response.json();
+          const summary = records.map((record) => ({
+            step_id: record.step_id,
+            agent: record.agent,
+            kind: record.kind,
+            tool: record.tool,
+            latency_ms: record.latency_ms,
+            cost_usd: record.cost_usd,
+            retries: record.retries,
+            error: record.error,
+          }));
+          setText("trace", JSON.stringify(summary, null, 2));
+        } catch (error) {
+          setText("trace", error.message || "Could not load the trace.");
+        }
+      }
+
+      byId("refresh").addEventListener("click", refreshMetrics);
+      byId("load-trace").addEventListener("click", loadTrace);
+      refreshMetrics();
+    </script>
+  </body>
+</html>

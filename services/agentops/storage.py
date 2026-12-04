@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-import json
 import os
 import re
 import threading
+from datetime import UTC
 from pathlib import Path
 
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import URL
 
 from libs.schemas import TraceRecord
 
@@ -64,10 +65,22 @@ class TraceStore:
         self._lock = threading.Lock()
 
     @classmethod
-    def from_env(cls) -> "TraceStore":
+    def from_env(cls) -> TraceStore:
         database_url = os.environ.get("DATABASE_URL")
         if not database_url:
-            raise RuntimeError("DATABASE_URL is required for the M13 traces_index")
+            required = ("POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB")
+            missing = [name for name in required if not os.environ.get(name)]
+            if missing:
+                names = ", ".join(missing)
+                raise RuntimeError(f"DATABASE_URL or these Postgres settings are required: {names}")
+            database_url = URL.create(
+                "postgresql+psycopg",
+                username=os.environ["POSTGRES_USER"],
+                password=os.environ["POSTGRES_PASSWORD"],
+                host=os.environ.get("POSTGRES_HOST", "postgres"),
+                port=int(os.environ.get("POSTGRES_PORT", "5432")),
+                database=os.environ["POSTGRES_DB"],
+            ).render_as_string(hide_password=False)
         return cls(os.environ.get("TRACE_DIR", "traces"), SqlTraceIndex(database_url))
 
     @staticmethod
@@ -83,15 +96,20 @@ class TraceStore:
         path = self.path_for(record.run_id)
         path.parent.mkdir(parents=True, exist_ok=True)
         if not record.ts:
-            from datetime import datetime, timezone
-            record = record.model_copy(update={"ts": datetime.now(timezone.utc).isoformat()})
+            from datetime import datetime
+            record = record.model_copy(update={"ts": datetime.now(UTC).isoformat()})
         with self._lock, path.open("a", encoding="utf-8") as file:
             file.write(record.model_dump_json() + "\n")
         self.index.insert(path, record)
         return path
 
     def read_run(self, run_id: str) -> list[TraceRecord]:
-        path = self.path_for(run_id)
+        return self.read_from(self.root, run_id)
+
+    @classmethod
+    def read_from(cls, root: str | Path, run_id: str) -> list[TraceRecord]:
+        cls._validate_run_id(run_id)
+        path = Path(root) / f"{run_id}.jsonl"
         if not path.exists():
             return []
         return [TraceRecord.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
