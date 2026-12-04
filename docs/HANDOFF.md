@@ -113,7 +113,8 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 - M2 Profile/session/cache, M4 Scouts, M5 Tool Layer, M6 Knowledge Base and M7 Analyst: container-only STUBs on `feat/verdict`.
 - M10 local fine-tuned model serving: Person 2 STUB. Hosted scoring interface is implemented.
 - M10t fine-tuning dataset/training/comparison: only draft scaffolds and a manual reviewer are present on `feat/datasets`; no examples, labels, training or comparison results.
-- M13 dashboard, evaluation harness and drift reports: not started (Person 2). M13 core is present, but caps are unset.
+- M13 trace dashboard is now implemented in `services/agentops/dashboard.html`, with real trace-derived metrics and trace summaries. Evaluation harness and drift reports remain `STUB:` pending reviewed labelled ideas and a baseline. M13 core is present, but budget caps are unset.
+- M14 platform foundation now includes Kind/Calico manifests, a NetworkPolicy test script, GitHub Actions build/test/scan workflow, Jenkins pipeline, and runbook. These have not been exercised on a live Kubernetes cluster or hosted CI/Jenkins; no cluster/CI screenshots have been captured.
 - M12 approval persistence, M3 version-2 snapshots, and M1 account/profile storage integration: process-local or temporary until M2 is available.
 - M1 answer/approval resume, idea version lookup and comparison routes currently return 501 where the corresponding contracts/backends are not implemented.
 - Rubric real-card examples and all KB-derived counts are unavailable because M6 and its data are absent.
@@ -133,7 +134,7 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 3. Have M9/M6 provide grounded estimated build hours and duplicate assessments to M11; configure explicit, team-approved positive M13 budget caps.
 4. Implement M7 and integrate M8/M9 evidence and endpoint contracts; rerun Validate and Discover workflows with real cards.
 5. Build M10 local serving and M10t fine-tuning using reviewed real-card examples, then compare hosted/base/fine-tuned outputs and report confusion matrices.
-6. Finish M13 dashboard/evaluation/drift work and M14 GitHub Actions, Jenkins, Kubernetes deployment, NetworkPolicy, rollout/rollback and proof screenshots.
+6. Run the platform steps in `docs/platform.md`; measure workload resources with `kubectl top`, configure protected `main` and Jenkins credentials, then capture the pending evidence in `docs/SCREENSHOT_CHECKLIST.md`.
 
 Keys/credentials needed for that work: `LLM_API_KEY` for hosted scoring/ideation; `GITHUB_TOKEN` if the official GitHub API usage chosen needs authenticated quota; `PRODUCTHUNT_TOKEN` for Product Hunt API access. The GitHub repository account must be able to configure branch protection/actions and Jenkins credentials. No secret value is stored in this document.
 

@@ -1,0 +1,13 @@
+-r services/_stub/requirements.txt
+-r services/agentops/requirements.txt
+-r services/critic/requirements.txt
+-r services/gateway/requirements.txt
+-r services/ideation/requirements.txt
+-r services/orchestrator/requirements.txt
+-r services/scorer/requirements.txt
+-r services/ui/requirements.txt
+-r services/validators/requirements.txt
+pytest==9.2.0
+ruff==0.17.6
+mypy==2.4.1
+types-PyYAML==6.0.12.20261122

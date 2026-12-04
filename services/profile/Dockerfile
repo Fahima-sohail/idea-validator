@@ -3,7 +3,7 @@ WORKDIR /app
 COPY services/_stub/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 FROM python:3.12-slim
-RUN useradd -m app
+RUN groupadd --gid 1000 app && useradd --uid 1000 --gid 1000 -m app
 WORKDIR /app
 COPY --from=build /install /usr/local
 COPY services/_stub/ ./services/_stub/

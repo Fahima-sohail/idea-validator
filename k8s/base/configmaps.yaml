@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: verdict-config
+  namespace: idea-validator
+data:
+  verdict.yaml: |
+    engine_version: m11@v1
+    weights_version: weights@v1
+    weights_by_goal:
+      startup:
+        demand_pain: 25
+        competition: 20
+        differentiation: 20
+        feasibility: 15
+        risk: 15
+        learning: 5
+      portfolio:
+        demand_pain: 15
+        competition: 15
+        differentiation: 15
+        feasibility: 25
+        risk: 10
+        learning: 20
+      course_project:
+        demand_pain: 10
+        competition: 10
+        differentiation: 15
+        feasibility: 35
+        risk: 10
+        learning: 20
+    T_go: 70
+    T_no: 50
+    floor: 1.5
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agentops-config
+  namespace: idea-validator
+data:
+  agentops.yaml: |
+    # STUB: Guide §7 requires positive limits, but the project spec does not set values.
+    budgets:
+      tokens: null
+      pages: null
+      steps: null
+      cost_usd: null

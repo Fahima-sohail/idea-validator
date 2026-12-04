@@ -1,0 +1,60 @@
+name: PR checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Tests and manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install development dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Test suite
+        run: python -m pytest -q
+      - name: Lint changed platform code
+        run: ruff check services/agentops/app.py services/agentops/storage.py tests/test_agentops.py tests/test_agentops_dashboard.py tests/test_k8s_manifests.py tests/test_ui.py
+      - name: Type check AgenticOps
+        run: mypy services/agentops
+      - name: Render Kubernetes manifests
+        run: kubectl kustomize k8s/base >/dev/null
+      - name: Retrieval quality gate
+        run: |
+          echo "::notice::STUB: retrieval quality evaluation awaits real M6/Hacker News cards and a reviewed baseline (Guide Sections 5 and 8)."
+
+  container-build-and-scan:
+    name: Build and scan ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [gateway, ui, profile, orchestrator, scouts, tools, kb, analyst, ideation, validators, scorer, verdict, critic, agentops]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/${{ matrix.service }}/Dockerfile
+          push: false
+          load: true
+          tags: idea-validator/${{ matrix.service }}:${{ github.sha }}
+      - name: Scan image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: idea-validator/${{ matrix.service }}:${{ github.sha }}
+          format: table
+          vuln-type: os,library
+          severity: CRITICAL
+          exit-code: "1"
