@@ -1,0 +1,14 @@
+dimension: demand_pain
+version: 1
+scale: 0-5
+anchors:
+  0: "No evidence of the problem in the available sources."
+  1: "One weak or old mention of the problem."
+  2: "A limited signal, weaker than the documented score-3 anchor."
+  3: "Two or three sources show the problem, with no clear growth."
+  4: "Repeated problem evidence across sources, short of the score-5 anchor."
+  5: "Five or more independent sources on two or more platforms show the same recurring problem, with growth in the last six months."
+features: [n_sources, n_platforms, complaint_count, trend_growth]
+output_schema: [score, confidence, evidence_ids, reason]
+# STUB: Worked examples need real M6 card IDs and quotes; this bootstrap checkout has no M6 database or raw cards.
+examples: []

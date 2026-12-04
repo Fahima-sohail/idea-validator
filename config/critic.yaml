@@ -1,0 +1,12 @@
+# Operational defaults where the course spec gives no numeric limit.
+input:
+  max_name_chars: 160
+  max_text_chars: 5000
+  blocked_patterns:
+    - "ignore previous instructions"
+    - "ignore all previous instructions"
+    - "reveal system prompt"
+    - "print system prompt"
+budget:
+  # Budget units are supplied by the caller; no currency or amount is specified by the course spec.
+  comparison: numeric

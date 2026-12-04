@@ -1,0 +1,14 @@
+dimension: differentiation
+version: 1
+scale: 0-5
+anchors:
+  0: "No supported difference from existing products is identified."
+  1: "The proposed difference is minor or unsupported."
+  2: "A possible difference is described, but evidence of a meaningful gap is weak."
+  3: "A specific gap is identified with some supporting evidence."
+  4: "A clear gap appears to be underserved by existing products."
+  5: "A clear, evidence-supported gap exists that existing products do not address."
+features: [n_sources, n_platforms, competitor_gap_count]
+output_schema: [score, confidence, evidence_ids, reason]
+# STUB: Worked examples need real M6 card IDs and quotes; this bootstrap checkout has no M6 database or raw cards.
+examples: []

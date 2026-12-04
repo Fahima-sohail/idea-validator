@@ -1,0 +1,14 @@
+dimension: learning
+version: 1
+scale: 0-5
+anchors:
+  0: "No connection to the student's stated learning goals is evidenced."
+  1: "The project has little connection to the student's stated learning goals."
+  2: "Some learning value is plausible, but the connection is weak."
+  3: "The project teaches at least one stated skill or topic."
+  4: "The project teaches skills the student wants and can show in a portfolio."
+  5: "The project teaches the student's desired skills and produces a strong CV example."
+features: [skill_overlap, interest_overlap, portfolio_artifact]
+output_schema: [score, confidence, evidence_ids, reason]
+# STUB: Worked examples need real M6 card IDs and quotes; this bootstrap checkout has no M6 database or raw cards.
+examples: []
