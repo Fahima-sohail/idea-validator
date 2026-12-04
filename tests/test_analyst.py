@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 
 from services.analyst.analyst import NicheAnalyst, load_config
@@ -12,6 +12,11 @@ from services.kb.models import Card, CardSource, KbBase, Niche, NicheStat
 def fixture_analyst(tmp_path):
     db_path = tmp_path / "analyst.sqlite3"
     engine = create_engine(f"sqlite:///{db_path}")
+    @event.listens_for(engine, "connect")
+    def enable_sqlite_foreign_keys(connection, _record):
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
     KbBase.metadata.create_all(engine)
     cards = [
         Card(id="launch-1", name="Devtool One", normalized_name="devtool one", one_liner="", full_text="A developer tool.",
@@ -71,3 +76,15 @@ def test_missing_date_share_is_reported(tmp_path):
     _, analyst = fixture_analyst(tmp_path)
     result = analyst.refresh()
     assert result["coverage"] == {"cards": 6, "missing_published_at": 1, "missing_published_at_share": 1 / 6}
+
+
+def test_niche_refresh_includes_cards_without_source_link(tmp_path):
+    engine, analyst = fixture_analyst(tmp_path)
+    with Session(engine) as db:
+        db.add(Card(id="unlinked", name="Unlinked", normalized_name="unlinked", one_liner="", full_text="A tagged card.",
+                    niche="source unknown", stage="unknown", published_at=date(2026, 4, 1)))
+        db.commit()
+
+    result = analyst.refresh()
+
+    assert next(item for item in result["niches"] if item.name == "source unknown").size == 1

@@ -95,3 +95,7 @@
 - **Project §4 (M2):** M1 delegates account/profile persistence to M2; JWT signing remains in M1. M2's user routes are internal-network endpoints and have no route-level service token; M14 NetworkPolicy must restrict access to the gateway.
 - **Project §4 (M2), M3/M6:** The versioned cache API is implemented, but M3 verdict and M6 retrieval callers are not wired to it yet. Agree the cache key identity/invalidation fields with those services before relying on cache hits in production.
 - **Project §4 (M2), M1:** M1 issues stateless JWTs after M2 password verification. There is no persisted session/revocation table; confirm that stateless JWT logout/revocation behavior is sufficient for the assignment.
+
+## Real-data M6/M7 follow-up (2026-12-04)
+
+- **Project §4 (M6i), Guide §2.2:** Resolved the 806 missing `card_sources` links by matching existing Postgres card IDs against `data/raw/*/*.jsonl` with the ingestion URL key (`card_` + first 24 hex chars of SHA-256 of the trimmed URL's UTF-8 bytes). Exact-match audit: 1 orphan card matched GitHub, 441 HN, and 365 Product Hunt; 806 unique cards matched, 807 source links because one card appeared on two sources, 0 unmatched, 0 different-URL ambiguous IDs, 0 malformed matched rows. After backfill the DB contains 3,202 GitHub, 441 HN, and 365 Product Hunt card links (4,008 links, 4,007 unique cards) and 0 cards without a source link. Evidence: the raw matching script output and before/after SQLAlchemy/Postgres queries run on 2026-12-04. No records were inferred from card text or URL hostnames.

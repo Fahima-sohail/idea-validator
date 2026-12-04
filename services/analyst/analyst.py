@@ -48,7 +48,7 @@ class NicheAnalyst:
 
     def refresh(self) -> dict[str, Any]:
         with Session(self.engine) as db:
-            cards = db.execute(select(Card, CardSource.platform).join(CardSource, CardSource.card_id == Card.id)).all()
+            cards = db.execute(select(Card, CardSource.platform).outerjoin(CardSource, CardSource.card_id == Card.id)).all()
             total = db.scalar(select(func.count(Card.id))) or 0
             missing_dates = db.scalar(select(func.count(Card.id)).where(Card.published_at.is_(None))) or 0
 
@@ -57,6 +57,7 @@ class NicheAnalyst:
                 label = (card.niche or "").strip()
                 if not label:
                     continue
+                source = source or ""
                 key = _key(label)
                 group = groups.setdefault(key, {"name": label, "cards": [], "months": defaultdict(lambda: {"launches": 0, "mentions": 0})})
                 group["cards"].append((card, source))
@@ -76,6 +77,7 @@ class NicheAnalyst:
             response_niches: list[NicheRecord] = []
             response_trends: list[NicheTrendRecord] = []
             response_gaps: list[NicheGapRecord] = []
+            card_niche_links: list[tuple[Card, str]] = []
             for key, group in sorted(groups.items()):
                 month_values = group["months"]
                 month_keys = sorted(month_values)
@@ -92,7 +94,7 @@ class NicheAnalyst:
                 niche_id = "niche_" + hashlib.sha256(key.encode()).hexdigest()[:20]
                 db.add(Niche(id=niche_id, name=group["name"], size=len(group["cards"]), trend_slope=slope))
                 for card, _source in group["cards"]:
-                    card.niche_id = niche_id
+                    card_niche_links.append((card, niche_id))
                 for item in monthly:
                     db.add(NicheStat(niche_id=niche_id, month=item["month"], launches=item["launches"], mentions=item["mentions"]))
                 response_niches.append(NicheRecord(name=group["name"], size=len(group["cards"]), trend=trend))
@@ -110,6 +112,11 @@ class NicheAnalyst:
                         and product_count <= int(gaps["few_products_max"])):
                     response_gaps.append(NicheGapRecord(name=group["name"], complaint_cards=len(complaint_cards),
                                                         product_count=product_count, evidence_card_ids=sorted(complaint_cards)))
+            # PostgreSQL otherwise may flush Card FK updates before inserting the
+            # corresponding Niche rows because these models have no ORM relationship.
+            db.flush()
+            for card, niche_id in card_niche_links:
+                card.niche_id = niche_id
             db.commit()
         self._latest = {"niches": response_niches, "trends": response_trends, "gaps": response_gaps,
                         "coverage": {"cards": int(total), "missing_published_at": int(missing_dates),
