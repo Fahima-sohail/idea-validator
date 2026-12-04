@@ -88,7 +88,7 @@ services:
   verdict:
     image: idea-validator/verdict:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/verdict/Dockerfile }
-    environment: { STUB_SERVICE_NAME: verdict }
+    environment: { VERDICT_CONFIG_PATH: /app/config/verdict.yaml }
   critic:
     image: idea-validator/critic:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/critic/Dockerfile }

@@ -1,12 +1,13 @@
 # Handoff to Person 2
 
-Audit recorded 2026-12-03 on `chore/handoff`. Source evidence is the local repository, `python -m pytest -q`, the Docker Compose smoke run below, and the local Postgres table query. The stack is not an end-to-end working product.
+Initial audit recorded 2026-12-03 on `chore/handoff`; M11 follow-up verified 2026-12-04 on `feat/verdict`. Source evidence is the local repository, `python -m pytest -q`, the recorded Docker Compose smoke run below, targeted M11 container probes, and the local Postgres table query. The stack is not an end-to-end working product.
 
 ## What works
 
 - M1 gateway and UI images start and answer `/health` and `/ready`. The gateway has signup/login, profile routes, input schemas, a process-local rate limit, workflow routes, SSE trace polling, and metrics. Accounts are temporarily SQLite-backed in M1.
-- M3 has testable Validate/Discover state machines and retry/timeout behavior. Its calls are not enough to complete Validate because M6 and M11 are STUBs and M13 has no configured budget caps.
-- M8, M9, hosted M10 interface, M12 and M13 core code are present. The full repository suite passed: `python -m pytest -q` → `31 passed in 1.00s`.
+- M3 has testable Validate/Discover state machines and retry/timeout behavior. M11 is implemented on `feat/verdict`; Validate remains blocked on M6 and missing gate assessments, and M13 budget caps are unset.
+- M11 on `feat/verdict` implements the deterministic YAML-configured rules, with 18 targeted tests and live container checks passing.
+- M8, M9, hosted M10 interface, M12 and M13 core code are present. The full repository suite passed on the M11 follow-up: `python -m pytest -q` → `49 passed in 5.43s`.
 - Docker Compose has Postgres, Redis and the 14 application service names. The six STUB services and M13 budget readiness failures below mean the stack cannot complete a verdict.
 - Dataset scaffolds are on separate branch `feat/datasets` at `16cb68a`; they intentionally contain no real-card examples, ideas or queries pending M6 data.
 
@@ -46,7 +47,7 @@ UI: `http://localhost:8080`; gateway: `http://localhost:8000`. Run the Python te
 | ideation (M8) | `ideation:8000` | implemented, integration gaps |
 | validators (M9) | `validators:8000` | implemented, depends on unavailable KB/scorer paths |
 | scorer (M10 interface) | `scorer:8000` | hosted interface implemented; local model STUB |
-| verdict (M11) | `verdict:8000` | STUB |
+| verdict (M11) | `verdict:8000` | implemented on `feat/verdict`; rebuild required |
 | critic (M12) | `critic:8000` | implemented; approval persistence STUB |
 | agentops (M13 core) | `agentops:8000` | core present; readiness blocked by unset caps |
 | postgres | Compose network `postgres:5432` | internal only |
@@ -69,7 +70,7 @@ Full test suite, run on this branch:
 31 passed in 1.00s
 ```
 
-Docker Compose smoke command (Git Bash; local-only Compose credentials were supplied via environment for this run):
+Docker Compose smoke command (Git Bash; local-only Compose credentials were supplied via environment for this run). This recorded run predates M11 implementation (image tag `7109dab`); rebuild and rerun before treating it as current evidence.
 
 ```text
 gateway        /health HTTP 200
@@ -105,11 +106,11 @@ Validate HTTP 200 run_id=run_e29b9b4b1a19479ca721fc2baedd6f40 status=failed verd
 smoke_test failures=7
 ```
 
-The Validate smoke request was synthetic and returned no verdict. The six services M2, M4, M5, M6, M7 and M11 are explicit STUBs and return 503 from `/ready`. M13 `/ready` fails because `config/agentops.yaml` has null caps; the specification requires token/page/step/cost caps but does not give values. Do not present this as a passing end-to-end run.
+The Validate smoke request was synthetic and returned no verdict. At that recorded commit, M2, M4, M5, M6, M7 and M11 were explicit STUBs and returned 503 from `/ready`. M13 `/ready` failed because `config/agentops.yaml` has null caps; the specification requires token/page/step/cost caps but does not give values. Do not present this historical run as a passing end-to-end run.
 
 ## Stubs
 
-- M2 Profile/session/cache, M4 Scouts, M5 Tool Layer, M6 Knowledge Base, M7 Analyst and M11 Verdict Engine: container-only STUBs in this branch.
+- M2 Profile/session/cache, M4 Scouts, M5 Tool Layer, M6 Knowledge Base and M7 Analyst: container-only STUBs on `feat/verdict`.
 - M10 local fine-tuned model serving: Person 2 STUB. Hosted scoring interface is implemented.
 - M10t fine-tuning dataset/training/comparison: only draft scaffolds and a manual reviewer are present on `feat/datasets`; no examples, labels, training or comparison results.
 - M13 dashboard, evaluation harness and drift reports: not started (Person 2). M13 core is present, but caps are unset.
@@ -119,7 +120,7 @@ The Validate smoke request was synthetic and returned no verdict. The six servic
 
 ## Known bugs and limits
 
-- Compose readiness is not green: seven `/ready` failures as shown above. M6, M11 and positive M13 budget limits are direct Validate blockers.
+- The recorded pre-M11 Compose smoke had seven `/ready` failures. On `feat/verdict`, M6, missing gate assessments (estimated hours and duplicate assessment), and positive M13 budget limits remain Validate blockers. Compose has not yet been rebuilt to verify M11 readiness.
 - The local Compose PostgreSQL public-table query returned only `traces_index`; it did not contain a card table. `Test-Path data` returned `False`, and `services/kb/STUB.md` confirms no KB implementation. Therefore raw item/card counts cannot be reported from a database. This is unavailable data, not a measured zero-card KB.
 - On `feat/datasets`, `finetune/data/draft.jsonl` has 0 rows, `eval/labelled/ideas.csv` has only its header, and `eval/retrieval/queries_draft.csv` has only its header. The 300 examples, 30 evaluation candidates, 20 retrieval queries and dimension/score-level counts remain unfulfilled until real cards exist.
 - Redis is in Compose but not connected to gateway auth/profile storage. Gateway temporary SQLite and workflow/session records are local or process-local.
@@ -129,7 +130,7 @@ The Validate smoke request was synthetic and returned no verdict. The six servic
 
 1. Merge/implement M2 and agree its migrations/repositories with M13 trace indexing, M12 approvals and gateway auth/profile storage.
 2. Implement M5 and M4 official-source ingestion, then M6i/M6 with persistent card/evidence data; run collection and verify counts before producing any model/evaluation examples.
-3. Implement M11 from Project §5 and configure explicit, team-approved positive M13 budget caps so deterministic verdict tests and service readiness can pass.
+3. Have M9/M6 provide grounded estimated build hours and duplicate assessments to M11; configure explicit, team-approved positive M13 budget caps.
 4. Implement M7 and integrate M8/M9 evidence and endpoint contracts; rerun Validate and Discover workflows with real cards.
 5. Build M10 local serving and M10t fine-tuning using reviewed real-card examples, then compare hosted/base/fine-tuned outputs and report confusion matrices.
 6. Finish M13 dashboard/evaluation/drift work and M14 GitHub Actions, Jenkins, Kubernetes deployment, NetworkPolicy, rollout/rollback and proof screenshots.
@@ -182,7 +183,7 @@ Every open item below is copied from `docs/OPEN_QUESTIONS.md` on the `chore/hand
 
 - **Guide §3:** The public API table names paths and purposes but does not define payloads for answers, approvals, what-if, comparison, or idea versions. Implemented the clearly stated public routes; answer/approval resume and comparison/version lookup remain unavailable until those contracts and M2/M3 repositories are agreed.
 - **Guide §3 and Project §4 (M1):** M2 auth/profile service is absent from this checkout. Gateway temporarily stores accounts and profiles in a local SQLite file (`GATEWAY_DB_PATH`) so signup/login/profile can work standalone. Move this repository into M2 when its service is merged.
-- **Project §2 (U2, U6, U8, U9) and Guide §3:** M11, M2 history and detailed verdict-card response schemas are absent. UI currently displays returned workflow JSON and simple ranked proposal cards; evidence-linked six-dimension rendering, per-claim controls, and two-idea comparison require the actual M11/M2 response contracts.
+- **Project §2 (U2, U6, U8, U9) and Guide §3:** M2 history and complete evidence-linked UI integration are absent. M11 now has a response schema on `feat/verdict`; UI still needs verification against real results. Two-idea comparison requires M2 storage/contracts.
 - **Project §2 (U3–U5):** No specified M3 answer/resume endpoint or approval protocol exists. Gateway `/answer` and `/approve` are present but return 501 until M3 implements a matching resume contract; live SSE uses M13 trace polling and is process-local for the terminal status.
 - **Project §4 (M1):** The rate limit is an adjustable process-local default of 60 requests per minute per client address. The spec requires rate limiting but sets no rate or shared-storage requirement; confirm the operational setting and add Redis coordination when M2/Redis is integrated.
 - **Guide §3 (POST `/ideas/{id}/whatif`):** No request shape is defined for applying a what-if. The UI requires the student to review a proposed change, places that text in the idea summary, then requests M3 version 2 with `changed_fields: ["idea"]`. Confirm whether a suggestion should update another idea field instead.
@@ -193,3 +194,9 @@ Every open item below is copied from `docs/OPEN_QUESTIONS.md` on the `chore/hand
 - **Guide §7:** M13's config has no numeric budget limits because the spec gives none. Its `/ready` remains unavailable until the team selects positive limits; no values were invented for Compose.
 - **Guide §4.4:** Docker build context is the repository root so service images can copy shared schemas and code. Root `.dockerignore` is the active ignore file for Compose builds; each service also has `.dockerignore` for direct service-context builds.
 - **Guide §4.3:** Compose contains PostgreSQL and Redis plus all 14 app service names, but the Redis instance is not yet wired into the gateway's temporary local account store; move that state to M2 before multi-replica use.
+
+### P1-4 Verdict Engine (added 2026-12-04)
+
+- **Project §5.2 and Guide §3 (M11):** M11 needs estimated build hours and a same-user duplicate assessment for the hard gates, but M9 currently emits neither. The M11 request therefore accepts ADDED `gate_inputs`; missing values stay `unknown` and produce `INSUFFICIENT EVIDENCE`. Decide how M9/M6 will provide these assessments from grounded data.
+- **Project §5.2–5.3 and Guide §3:** The M8 Skeptic/M12 Critic objection contracts do not include the affected verdict dimension. M11 adjusts only accepted objections that carry a dimension; decide where that dimension is assigned and add it to the shared contract before expecting challenge score reductions in Validate.
+- **Project §5.3:** “Smallest change” does not define a search domain. M11 uses the smallest single-dimension score increase in 0.1 steps, tied by dimension order, as documented in `docs/decisions/002-verdict-whatif.md`. Confirm this constrained search; the hypothetical still requires M9 rescoring and supporting evidence.

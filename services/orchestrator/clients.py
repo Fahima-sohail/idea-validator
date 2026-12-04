@@ -55,10 +55,14 @@ class HttpWorkflowServices:
             "evidence": [item.model_dump(mode="json") if hasattr(item, "model_dump") else item for item in evidence],
         })
 
-    async def verdict(self, validation: dict[str, Any], profile: Any, config: dict[str, Any], objections: list[dict[str, Any]]) -> dict[str, Any]:
+    async def verdict(self, validation: dict[str, Any], profile: Any, config: dict[str, Any],
+                      objections: list[dict[str, Any]], *, idea_id: str = "",
+                      run_id: str = "", version: int = 1) -> dict[str, Any]:
         return await self._post(os.environ.get("VERDICT_BASE_URL", "http://verdict:8000"), "/verdict", {
             "scores": validation.get("scores", []), "profile": profile.model_dump(mode="json"),
             "config": config, "challenges": objections,
+            "gate_inputs": validation.get("features", {}),
+            "idea_id": idea_id, "run_id": run_id, "version": version,
         })
 
     async def check_claims(self, request: dict[str, Any]) -> dict[str, Any]:

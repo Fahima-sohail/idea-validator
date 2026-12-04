@@ -86,7 +86,7 @@ def test_version_two_reuses_evidence_and_scores_when_only_challenge_changes():
         async def validate(self, _idea, _profile, _evidence):
             self.counts["validation"] += 1
             return {"scores": [], "features": {}}
-        async def verdict(self, _validation, _profile, _config, _objections):
+        async def verdict(self, _validation, _profile, _config, _objections, **_metadata):
             self.counts["verdict"] += 1
             return {"verdict": "PIVOT", "stability": "STABLE"}
         async def check_claims(self, _request): return {"claims": []}

@@ -194,7 +194,8 @@ class ValidateWorkflow:
                               self._snapshot.validation.get("features", {}))
             preliminary = await self._call(
                 "preliminary_verdict", "verdict_engine", "verdict", self._snapshot.validation,
-                lambda: self.services.verdict(self._snapshot.validation, profile, verdict_config or {}, []), kind="decision",
+                lambda: self.services.verdict(self._snapshot.validation, profile, verdict_config or {}, [],
+                                              idea_id=idea.id, run_id=self._run_id, version=1), kind="decision",
             )
             self._snapshot.preliminary_verdict = preliminary
             objections = await self._call(
@@ -214,7 +215,8 @@ class ValidateWorkflow:
             self._snapshot.accepted_objections = accepted
             verdict = await self._call(
                 "verdict", "verdict_engine", "verdict", {"scores": self._snapshot.validation.get("scores", []), "challenges": accepted},
-                lambda: self.services.verdict(self._snapshot.validation, profile, verdict_config or {}, accepted), kind="decision",
+                lambda: self.services.verdict(self._snapshot.validation, profile, verdict_config or {}, accepted,
+                                              idea_id=idea.id, run_id=self._run_id, version=1), kind="decision",
             )
             self._snapshot.verdict = verdict
             await self._trace("verdict_engine", "decision", None, {"stage": "stability"},
@@ -279,7 +281,8 @@ class ValidateWorkflow:
             if "preliminary_verdict" in affected_set:
                 snapshot.preliminary_verdict = await self._call(
                     "preliminary_verdict", "verdict_engine", "verdict", snapshot.validation,
-                    lambda: self.services.verdict(snapshot.validation, profile, verdict_config, []), kind="decision",
+                    lambda: self.services.verdict(snapshot.validation, profile, verdict_config, [],
+                                                  idea_id=idea.id, run_id=self._run_id, version=2), kind="decision",
                 )
             if "challenge" in affected_set:
                 snapshot.objections = await self._call(
@@ -296,7 +299,8 @@ class ValidateWorkflow:
             if "verdict" in affected_set:
                 snapshot.verdict = await self._call(
                     "verdict", "verdict_engine", "verdict", {"scores": snapshot.validation.get("scores", []), "challenges": snapshot.accepted_objections},
-                    lambda: self.services.verdict(snapshot.validation, profile, verdict_config, snapshot.accepted_objections), kind="decision",
+                    lambda: self.services.verdict(snapshot.validation, profile, verdict_config, snapshot.accepted_objections,
+                                                  idea_id=idea.id, run_id=self._run_id, version=2), kind="decision",
                 )
             await self._trace("verdict_engine", "decision", None, {"stage": "stability"},
                               {"stability": snapshot.verdict.get("stability"), "sensitivity": snapshot.verdict.get("sensitivity")},
