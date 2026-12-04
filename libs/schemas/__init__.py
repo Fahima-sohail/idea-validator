@@ -6,6 +6,8 @@ from .models import (
     TraceRecord, ClarifyingQuestion, ValidateRunRequest, ValidateRunResponse,
     ValidateVersion2Request, IdeaProposal, DiscoverRequest, DiscoverResponse,
     RunBudgetCheckRequest, RunBudgetCheckResponse,
+    UserCreateRequest, UserAuthRequest, UserRecord, AuthenticatedUser,
+    ProfileRecord, CacheWriteRequest, CacheReadResponse, CacheWriteResponse,
     ValidationRequest, ValidationResponse, VerdictRequest, VerdictResponse,
     WhatIfRequest, WhatIfResponse, FetchRequest, FetchResponse,
 )
@@ -20,6 +22,8 @@ __all__ = [
     "ValidateVersion2Request",
     "IdeaProposal", "DiscoverRequest", "DiscoverResponse",
     "RunBudgetCheckRequest", "RunBudgetCheckResponse",
+    "UserCreateRequest", "UserAuthRequest", "UserRecord", "AuthenticatedUser",
+    "ProfileRecord", "CacheWriteRequest", "CacheReadResponse", "CacheWriteResponse",
     "ValidationRequest", "ValidationResponse",
     "VerdictRequest", "WhatIfRequest",
     "VerdictResponse", "WhatIfResponse",

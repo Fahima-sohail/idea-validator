@@ -36,6 +36,53 @@ class StudentProfile(ContractModel):
     interests: list[str] = Field(default_factory=list)
 
 
+# ADDED: Guide §3 defines public APIs but does not enumerate M2's internal user/profile/cache endpoints.
+class UserCreateRequest(ContractModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=10, max_length=256)
+
+
+class UserAuthRequest(ContractModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=10, max_length=256)
+
+
+class UserRecord(ContractModel):
+    id: str
+    email: str
+    created_at: str
+
+
+class AuthenticatedUser(ContractModel):
+    id: str
+    email: str
+
+
+class ProfileRecord(ContractModel):
+    profile: StudentProfile
+    # ADDED: profile version is needed to isolate cached verdicts after profile changes.
+    profile_version: int = Field(ge=1)
+
+
+class CacheWriteRequest(ContractModel):
+    # ADDED: Cache keys/values are not defined in Guide §3; versions are required by Project §4 M2.
+    profile_version: int = Field(ge=1)
+    rubric_version: str = Field(min_length=1)
+    value: dict[str, Any]
+
+
+class CacheReadResponse(ContractModel):
+    # ADDED: Guide §3 does not define cache endpoint response fields.
+    cache_hit: bool
+    value: dict[str, Any] | None = None
+
+
+class CacheWriteResponse(ContractModel):
+    # ADDED: Guide §3 does not define cache write response fields.
+    cache_hit: bool
+    ttl_seconds: int = Field(ge=1)
+
+
 class EvidenceItem(ContractModel):
     evidence_id: str
     card_id: str
