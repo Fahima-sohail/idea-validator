@@ -1,0 +1,4 @@
+# DRAFT: local-only M6 port for running finetune.prepare_drafts from PowerShell.
+services:
+  kb:
+    ports: ["127.0.0.1:18002:8000"]

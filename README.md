@@ -40,7 +40,7 @@ docker compose down
 
 ## Current implementation boundary
 
-This repository contains implementations for M1, M3, M8, M9, M10 hosted interface, M11 deterministic verdict rules, M12, and M13 core. M2, M4, M5, M6, and M7 are explicit `STUB:` containers with `/health` and a failing `/ready`; they do not implement their modules. M11 requires estimated-hours and duplicate gate assessments that current M9 does not yet provide, and M13's budget caps remain unconfigured. Compose represents the whole service topology but is not a runnable end-to-end product yet. `scripts/smoke_test.sh` reports readiness failures and does not claim the synthetic Validate request is a real project result.
+This repository contains implementation code for M1–M13, including the Profile/Cache service, Scouts, controlled Tool Layer, Knowledge Base, Analyst, deterministic Verdict Engine, agent workflows, hosted scorer interface, Critic, and AgenticOps core. It also includes the M13 trace dashboard and the M14 Kubernetes, GitHub Actions, and Jenkins foundation. See [HANDOFF.md](docs/HANDOFF.md) for current limits. M6 retrieval still depends on the BGE model cache and valid indexed evidence; M11 needs grounded estimates for the feasibility and duplicate gates; M13 budget caps and labelled evaluation/drift reports remain pending. Kubernetes and hosted CI/Jenkins have not been verified on a live deployment. Compose is not yet verified as an end-to-end product, and `scripts/smoke_test.sh` reports readiness and Validate outcomes without claiming a real successful Validate run.
 
 ## Platform foundation
 

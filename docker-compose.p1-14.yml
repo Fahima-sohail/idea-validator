@@ -1,0 +1,23 @@
+# P1-14 temporary runner. Compose interpolates credentials from the root .env;
+# the container reaches Postgres, Redis and M6 by service name on this project network.
+services:
+  p1-14:
+    profiles: [p1-14]
+    image: idea-validator/p1-14:${IMAGE_TAG:?Set IMAGE_TAG from the current commit}
+    build:
+      context: .
+      dockerfile: finetune/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+      KB_BASE_URL: http://kb:8000
+      LLM_BASE_URL: ${LLM_BASE_URL:?Set LLM_BASE_URL}
+      LLM_API_KEY: ${LLM_API_KEY:?Set LLM_API_KEY}
+      LLM_MODEL: ${LLM_MODEL:?Set LLM_MODEL}
+      PYTHONPATH: /app
+    volumes:
+      - ./finetune:/app/finetune
+      - ./eval:/app/eval
+      - ./rubrics:/app/rubrics
+      - ./tests:/app/tests:ro
+      - ./docs:/app/docs:ro

@@ -1028,4 +1028,3 @@ spec:
     - name: http
       port: 8000
       targetPort: http
-

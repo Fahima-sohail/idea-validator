@@ -1,15 +1,25 @@
 # Handoff to Person 2
 
-Initial audit recorded 2026-12-03 on `chore/handoff`; M11 follow-up verified 2026-12-04 on `feat/verdict`. Source evidence is the local repository, `python -m pytest -q`, the recorded Docker Compose smoke run below, targeted M11 container probes, and the local Postgres table query. The stack is not an end-to-end working product.
+Initial audit recorded 2026-12-03 on `chore/handoff`; follow-ups are on `feat/verdict`, `feat/tools`, `feat/scouts`, `feat/profile`, `feat/kb`, and current `feat/analyst` work. Source evidence is the local repository, full/targeted tests, the recorded Docker Compose smoke run below, live service probes, and isolated Postgres/Redis integration tests. The stack is not an end-to-end working product.
 
 ## What works
 
-- M1 gateway and UI images start and answer `/health` and `/ready`. The gateway has signup/login, profile routes, input schemas, a process-local rate limit, workflow routes, SSE trace polling, and metrics. Accounts are temporarily SQLite-backed in M1.
+- M1 gateway and UI images start and answer `/health` and `/ready`. The gateway has signup/login, M2-backed profile routes, input schemas, a process-local rate limit, workflow routes, SSE trace polling, and metrics. M1 signs JWTs; M2 stores user hashes and profiles in Postgres.
+- M2 on `feat/profile` provides layered routes/services/repositories, Argon2id password hashes, Guide Figure 1 migrations, Redis versioned cache entries and visible hit/miss logs. Against isolated Compose Postgres/Redis, `tests/test_profile.py` passed 3/3 including cache misses on changed profile/rubric versions and migration up/down/up. The M1 signup/login/profile flow returned HTTP 201/200/200. Cache clients in M3/M6 remain to be wired.
 - M3 has testable Validate/Discover state machines and retry/timeout behavior. M11 is implemented on `feat/verdict`; Validate remains blocked on M6 and missing gate assessments, and M13 budget caps are unset.
 - M11 on `feat/verdict` implements the deterministic YAML-configured rules, with 18 targeted tests and live container checks passing.
-- M8, M9, hosted M10 interface, M12 and M13 core code are present. The full repository suite passed on the M11 follow-up: `python -m pytest -q` → `49 passed in 5.43s`.
-- Docker Compose has Postgres, Redis and the 14 application service names. The six STUB services and M13 budget readiness failures below mean the stack cannot complete a verdict.
-- Dataset scaffolds are on separate branch `feat/datasets` at `16cb68a`; they intentionally contain no real-card examples, ideas or queries pending M6 data.
+- M5 on `feat/tools` now mediates API fetches through an exact host allow-list, robots check, per-domain rate window, disk cache, page budget and sanitizer. Its 12 local mock-server tests pass. Rebuilt image `tools-local` returned `/health` 200, `/ready` 200, rejected a non-allow-listed domain with HTTP 403, and exposed all three counters at `/metrics`.
+- M4 on `feat/scouts` provides an on-demand CLI for HN, public GitHub repository search, and Product Hunt. It calls only M5 `/fetch`, writes public-only JSONL, and has fixture tests for each source, empty results, malformed items, and retries. Live counts and failures are recorded in `docs/scouts.md`: 10 GitHub rows; HN denied by robots; Product Hunt returned 401 pending `PRODUCTHUNT_TOKEN`. No Kubernetes CronJob was created.
+- M6/M6i code on `feat/kb` provides Postgres tables/migration, repeatable JSONL ingestion, SQLite-Vec persisted vectors, FTS5 keyword search, reciprocal-rank reranking, source/date/niche filters and fixture coverage. `tests/test_kb.py` passes 5 tests. Real model execution is blocked because the BGE download failed DNS resolution to `huggingface.co`; only 10 raw GitHub rows exist, so the 1,500-card/3-source goal is unmet and no DB count is reported.
+- M7 code on `feat/analyst` groups source-provided niche labels, persists monthly stats, computes configured trend/gap indicators and reports missing-date coverage. Fixture tests cover rising/flat/saturated, gap criteria and date coverage; real top niches/gaps cannot be listed without real M6 cards.
+- The current M6 fixture run is `5 passed in 5.74s`. The full suite did not complete here: it hung in the existing async critic route test because Windows `asyncio` could not create its local socketpair in this restricted environment; the timeout stack was captured from `socket.accept()` in `_fallback_socketpair`.
+- M8, M9, hosted M10 interface, M12 and M13 core code are present in the main baseline. The full repository suite passed after the M5 retry-header addition: `python -m pytest -q` → `61 passed in 30.90s`.
+- After the M4 implementation, `python -m pytest -q` passed with `69 passed in 15.77s`; this is the latest full-suite result on `feat/scouts`.
+- After M2 and Gateway integration, `python -m pytest -q` passed with `69 passed, 3 skipped in 19.08s`. The three skips are the DB-dependent M2 tests, which passed separately against isolated Compose services (`3 passed in 2.91s`).
+- M2's targeted integration suite passed against isolated Compose services: `3 passed in 2.91s`; its container built and `/ready` passed. A live Gateway→M2 signup/login/profile read-write flow returned HTTP 201/200/200.
+- Docker Compose has Postgres, Redis and the 14 application service names. At the recorded smoke run, six services were still STUBs; the current branch has M5 and M11 implementations but still cannot complete a real verdict.
+- The combined M6+M7 fixture command `python -m pytest tests/test_analyst.py tests/test_kb.py -q` passed with **8 passed in 7.35s**; this is fixture-only and not a real data report.
+- Dataset scaffolds are on separate branch `feat/datasets` at `16cb68a`; they contain no real-card examples, ideas or queries pending sufficient M6 data.
 
 ## How to run
 
@@ -38,26 +48,26 @@ UI: `http://localhost:8080`; gateway: `http://localhost:8000`. Run the Python te
 | --- | --- | --- |
 | gateway (M1) | host `8000` → container `8000` | implemented, integration gaps |
 | ui | host `8080` → container `8000` | implemented |
-| profile (M2) | `profile:8000` | STUB |
+| profile (M2) | `profile:8000` | implemented on `feat/profile`; M3/M6 cache use pending |
 | orchestrator (M3) | `orchestrator:8000` | implemented, blocked by dependencies |
-| scouts (M4) | `scouts:8000` | STUB |
-| tools (M5) | `tools:8000` | STUB |
-| kb (M6) | `kb:8000` | STUB |
-| analyst (M7) | `analyst:8000` | STUB |
+| scouts (M4) | `scouts:8000` | implemented on `feat/scouts`; scheduled CronJob remains Person 2 |
+| tools (M5) | `tools:8000` | implemented on `feat/tools`; container health/ready verified |
+| kb (M6) | `kb:8000` | implementation on `feat/kb`; real readiness/search needs BGE weights |
+| analyst (M7) | `analyst:8000` | implementation on `feat/analyst`; real reports need M6 cards |
 | ideation (M8) | `ideation:8000` | implemented, integration gaps |
 | validators (M9) | `validators:8000` | implemented, depends on unavailable KB/scorer paths |
 | scorer (M10 interface) | `scorer:8000` | hosted interface implemented; local model STUB |
 | verdict (M11) | `verdict:8000` | implemented on `feat/verdict`; rebuild required |
 | critic (M12) | `critic:8000` | implemented; approval persistence STUB |
 | agentops (M13 core) | `agentops:8000` | core present; readiness blocked by unset caps |
-| postgres | Compose network `postgres:5432` | internal only |
-| redis | Compose network `redis:6379` | internal only |
+| postgres | Compose `postgres:5432`; host `127.0.0.1:5433` | host mapping loopback-only for local integration tests |
+| redis | Compose `redis:6379`; host `127.0.0.1:6380` | host mapping loopback-only for local integration tests |
 
-Only gateway and UI are published to host ports. All other application services listen on container port 8000.
+Gateway and UI are published for app use; Postgres and Redis have loopback-only development ports. All other application services listen on container port 8000.
 
 ### Environment variables
 
-Compose-required: `IMAGE_TAG`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`. `.env.example` also names `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `PUBLIC_API_BASE_URL`, `SCORER_BACKEND`, `GATEWAY_RATE_LIMIT_PER_MINUTE`, `GITHUB_TOKEN`, and `PRODUCTHUNT_TOKEN`. `GITHUB_TOKEN` and `PRODUCTHUNT_TOKEN` are source-specific credentials; do not commit `.env`.
+Compose-required: `IMAGE_TAG`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`. `.env.example` also names `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `PUBLIC_API_BASE_URL`, `SCORER_BACKEND`, `GATEWAY_RATE_LIMIT_PER_MINUTE`, `M2_CACHE_TTL_SECONDS`, `PROFILE_BASE_URL`, `GITHUB_TOKEN`, and `PRODUCTHUNT_TOKEN`. `GITHUB_TOKEN` and `PRODUCTHUNT_TOKEN` are source-specific credentials; do not commit `.env`.
 
 Additional runtime settings read in code/config include `AGENTOPS_CONFIG_PATH`, `TRACE_DIR`, `CRITIC_CONFIG_PATH`, `KB_BASE_URL`, `IDEATION_CONFIG_PATH`, `PROMPTS_DIR`, `ANALYST_BASE_URL`, `ORCHESTRATOR_BASE_URL`, `AGENTOPS_BASE_URL`, `VALIDATORS_BASE_URL`, `VERDICT_BASE_URL`, `M8_BASE_URL`, `SCORER_BASE_URL`, `KB_TIMEOUT_SECONDS`, `RUBRICS_DIR`, `SCORER_REPLAY_FILE`, `SCORER_RECORD_FILE`, `LLM_REPLAY_FILE`, `LLM_RECORD_FILE`, and `GATEWAY_DB_PATH`. See each service's `os.environ` reads for defaults and behavior.
 
@@ -70,7 +80,7 @@ Full test suite, run on this branch:
 31 passed in 1.00s
 ```
 
-Docker Compose smoke command (Git Bash; local-only Compose credentials were supplied via environment for this run). This recorded run predates M11 implementation (image tag `7109dab`); rebuild and rerun before treating it as current evidence.
+Docker Compose smoke command (Git Bash; local-only Compose credentials were supplied via environment for this run). This recorded run predates M11 and M5 implementations (image tag `7109dab`); rebuild and rerun before treating it as current evidence.
 
 ```text
 gateway        /health HTTP 200
@@ -110,29 +120,30 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 
 ## Stubs
 
-- M2 Profile/session/cache, M4 Scouts, M5 Tool Layer, M6 Knowledge Base and M7 Analyst: container-only STUBs on `feat/verdict`.
+- M6 code is on `feat/kb`; real ingestion/search remains blocked until model weights are available, and the 1,500-card target is unmet. M7 code is on `feat/analyst`; real reports need actual M6 cards.
 - M10 local fine-tuned model serving: Person 2 STUB. Hosted scoring interface is implemented.
 - M10t fine-tuning dataset/training/comparison: only draft scaffolds and a manual reviewer are present on `feat/datasets`; no examples, labels, training or comparison results.
-- M13 trace dashboard is now implemented in `services/agentops/dashboard.html`, with real trace-derived metrics and trace summaries. Evaluation harness and drift reports remain `STUB:` pending reviewed labelled ideas and a baseline. M13 core is present, but budget caps are unset.
-- M14 platform foundation now includes Kind/Calico manifests, a NetworkPolicy test script, GitHub Actions build/test/scan workflow, Jenkins pipeline, and runbook. These have not been exercised on a live Kubernetes cluster or hosted CI/Jenkins; no cluster/CI screenshots have been captured.
-- M12 approval persistence, M3 version-2 snapshots, and M1 account/profile storage integration: process-local or temporary until M2 is available.
+- M13 trace dashboard is implemented in `services/agentops/dashboard.html`, with trace-derived metrics and summaries. Evaluation harness and drift reports remain `STUB:` pending reviewed labelled ideas and a baseline; numeric budget caps are unset.
+- M14 foundation includes Kind/Calico manifests, NetworkPolicy tests, GitHub Actions, Jenkins, and a runbook. It has not been verified on a live cluster or hosted CI/Jenkins; no corresponding screenshots have been captured.
+- M2 service and versioned cache endpoints are implemented; M3 verdict and M6 retrieval do not yet call the cache. M1 account/profile integration must be verified end to end.
+- M12 approval persistence and M3 version-2 snapshots remain process-local until their M2 repositories are wired.
 - M1 answer/approval resume, idea version lookup and comparison routes currently return 501 where the corresponding contracts/backends are not implemented.
-- Rubric real-card examples and all KB-derived counts are unavailable because M6 and its data are absent.
+- The raw source snapshot currently has 10 GitHub rows and no successful HN/Product Hunt rows; it is not a KB or 1,500 idea cards. M6 source code is now on `feat/kb`; the real BGE model download failed due DNS, so no DB card count is available from this session.
 
 ## Known bugs and limits
 
 - The recorded pre-M11 Compose smoke had seven `/ready` failures. On `feat/verdict`, M6, missing gate assessments (estimated hours and duplicate assessment), and positive M13 budget limits remain Validate blockers. Compose has not yet been rebuilt to verify M11 readiness.
-- The local Compose PostgreSQL public-table query returned only `traces_index`; it did not contain a card table. `Test-Path data` returned `False`, and `services/kb/STUB.md` confirms no KB implementation. Therefore raw item/card counts cannot be reported from a database. This is unavailable data, not a measured zero-card KB.
+- The prior local Compose PostgreSQL query returned only `traces_index`; the new M6 migration has not been applied in this session because Docker Desktop was unavailable. `data/raw/github/2026-12-04.jsonl` has 10 rows, but there is no queried KB card count from this session. This is unavailable database evidence, not a measured zero-card KB.
 - On `feat/datasets`, `finetune/data/draft.jsonl` has 0 rows, `eval/labelled/ideas.csv` has only its header, and `eval/retrieval/queries_draft.csv` has only its header. The 300 examples, 30 evaluation candidates, 20 retrieval queries and dimension/score-level counts remain unfulfilled until real cards exist.
-- Redis is in Compose but not connected to gateway auth/profile storage. Gateway temporary SQLite and workflow/session records are local or process-local.
+- Gateway auth/profile persistence now uses M2 Postgres, and M2 cache uses Redis. M3/M6 have not connected as cache clients; gateway JWT signing is process-local if `JWT_SECRET` is unset, and workflow/session records remain process-local.
 - Do not use the smoke-only synthetic request as a product result; it failed before a verdict.
 
 ## Suggested Person 2 order
 
-1. Merge/implement M2 and agree its migrations/repositories with M13 trace indexing, M12 approvals and gateway auth/profile storage.
-2. Implement M5 and M4 official-source ingestion, then M6i/M6 with persistent card/evidence data; run collection and verify counts before producing any model/evaluation examples.
+1. Merge M2 and agree its trace-index migration with M13; wire M2 repositories for M12 approvals and M3 version-2 snapshots. Connect M3 verdict and M6 retrieval paths to the versioned Redis cache.
+2. Merge M11, M5, M4, M2, then M6 in the stacked branch order (`feat/verdict` → `feat/tools` → `feat/scouts` → `feat/profile` → `feat/kb`). Supply a valid `PRODUCTHUNT_TOKEN`; collect through official/robots-permitted endpoints. Download the approved BGE model on a network-enabled machine. Then query real card counts and continue collection toward 1,500 across 3 sources before producing any model/evaluation examples.
 3. Have M9/M6 provide grounded estimated build hours and duplicate assessments to M11; configure explicit, team-approved positive M13 budget caps.
-4. Implement M7 and integrate M8/M9 evidence and endpoint contracts; rerun Validate and Discover workflows with real cards.
+4. Review/merge M7, then wire M8/M9 to real niche, gap and trend responses; rerun Validate and Discover workflows with real cards.
 5. Build M10 local serving and M10t fine-tuning using reviewed real-card examples, then compare hosted/base/fine-tuned outputs and report confusion matrices.
 6. Run the platform steps in `docs/platform.md`; measure workload resources with `kubectl top`, configure protected `main` and Jenkins credentials, then capture the pending evidence in `docs/SCREENSHOT_CHECKLIST.md`.
 
@@ -140,7 +151,7 @@ Keys/credentials needed for that work: `LLM_API_KEY` for hosted scoring/ideation
 
 ## Open questions
 
-Every open item below is copied from `docs/OPEN_QUESTIONS.md` on the `chore/handoff` baseline.
+The P1-8 through P1-13 items below are copied from `docs/OPEN_QUESTIONS.md` on the `chore/handoff` baseline. M11, M5, M4 and M2 follow-up questions are included below from their feature branches.
 
 ### P1-8 scorer
 
@@ -165,7 +176,7 @@ Every open item below is copied from `docs/OPEN_QUESTIONS.md` on the `chore/hand
 
 - **Guide §2.3 and §7:** The trace example has no page count or explicit fallback/approval/injection metric signal fields. Added `pages` and `signals` to the shared trace record so M13 can enforce page caps and report the requested counters.
 - **Guide §7:** The spec requires token, page, step and cost caps but gives no numerical values. `config/agentops.yaml` leaves them unset; AgenticOps `/ready` and budget checks remain unavailable until the team sets positive limits.
-- **Guide §2.3 and Figure 1:** The existing M2 `traces_index` schema is absent from this checkout. M13 creates a PostgreSQL table with `run_id`, `step_id`, metadata, path and JSONB record fields. Confirm this schema against the M2 migration before merging both services.
+- **Guide §2.3 and Figure 1:** M2's migration combines the Figure 1 trace summary columns with the per-step `TraceRecord` fields used by M13. Confirm this combined schema against the deployed database before merging both services.
 - **Guide §3 (M13), Guide §7:** Added `/budget/check` for M3 preflight; no budget-check endpoint or request shape is specified in the Guide.
 - **Project §3.2 and Guide §3:** Added M3 `/validate`, `/validate/version2` requests and `changes_result` on clarifying questions. The caller marks whether the missing answer can affect the verdict; M3 asks only marked questions.
 - **Project §3.2:** M3 calls M11 once before the challenge and again with critic-accepted objections because the workflow orders verdict before challenge while the verdict rules apply challenge adjustments. Confirm this two-pass interpretation with the M11 implementation.
@@ -176,28 +187,57 @@ Every open item below is copied from `docs/OPEN_QUESTIONS.md` on the `chore/hand
 
 - **Guide §2.1 and Project §3.1:** Added `IdeaCard.gap_evidence_ids` so an M8 idea preserves its required gap citations through M3; not present in the Guide card JSON.
 - **Guide §2.3 and §7:** Added `TraceRecord.prompt_versions` so the prompt registry versions used by M8/M3 remain attached to every run trace.
-- **Project §3.1 and Guide §3:** M8 assumes M7 GET `/niches`, `/trends`, `/gaps` and M6 POST `/search` with a `query`; the guides do not state the M7 endpoint envelopes, so verify after merging M6/M7.
+- **Project §3.1 and Guide §3:** M8 assumes M7 GET `/niches`, `/trends`, `/gaps` and M6 POST `/search` with a `query`. M7 response envelopes are documented in `docs/api/m7.md`; verify the existing M8 adapter against them after merging.
 - **Project §3.1:** The configured round cap defaults to 3 (the spec maximum); the config may lower, but not exceed, that maximum.
 - **Guide §3 (M3):** Added `starting_step_id` and `parent_step` to Validate requests so M8 and M3 can append to one M13 run trace without colliding on step IDs.
 
 ### P1-12 Gateway and UI
 
 - **Guide §3:** The public API table names paths and purposes but does not define payloads for answers, approvals, what-if, comparison, or idea versions. Implemented the clearly stated public routes; answer/approval resume and comparison/version lookup remain unavailable until those contracts and M2/M3 repositories are agreed.
-- **Guide §3 and Project §4 (M1):** M2 auth/profile service is absent from this checkout. Gateway temporarily stores accounts and profiles in a local SQLite file (`GATEWAY_DB_PATH`) so signup/login/profile can work standalone. Move this repository into M2 when its service is merged.
+- **Guide §3 and Project §4 (M1/M2):** M1 now delegates signup/login/profile to M2. Gateway JWT signing remains process-local when `JWT_SECRET` is unset; set that secret before deployment.
 - **Project §2 (U2, U6, U8, U9) and Guide §3:** M2 history and complete evidence-linked UI integration are absent. M11 now has a response schema on `feat/verdict`; UI still needs verification against real results. Two-idea comparison requires M2 storage/contracts.
 - **Project §2 (U3–U5):** No specified M3 answer/resume endpoint or approval protocol exists. Gateway `/answer` and `/approve` are present but return 501 until M3 implements a matching resume contract; live SSE uses M13 trace polling and is process-local for the terminal status.
-- **Project §4 (M1):** The rate limit is an adjustable process-local default of 60 requests per minute per client address. The spec requires rate limiting but sets no rate or shared-storage requirement; confirm the operational setting and add Redis coordination when M2/Redis is integrated.
+- **Project §4 (M1):** The rate limit is an adjustable process-local default of 60 requests per minute per client address. The spec requires rate limiting but sets no rate or shared-storage requirement; confirm the operational setting and add Redis coordination for multi-replica deployment.
 - **Guide §3 (POST `/ideas/{id}/whatif`):** No request shape is defined for applying a what-if. The UI requires the student to review a proposed change, places that text in the idea summary, then requests M3 version 2 with `changed_fields: ["idea"]`. Confirm whether a suggestion should update another idea field instead.
 
 ### P1-13 Containers and smoke test
 
-- **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at containerization time. Their Compose services and multi-stage Dockerfiles are explicitly marked STUB; `/ready` returns 503. Replace these stubs with the module branches before accepting readiness or a Validate run.
+- **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at the original containerization time. M2, M4, M5, M6, M7 and M11 code are now on feature branches. Merge and rebuild before accepting readiness or a Validate run; M6/M7 still need real data and model readiness.
 - **Guide §7:** M13's config has no numeric budget limits because the spec gives none. Its `/ready` remains unavailable until the team selects positive limits; no values were invented for Compose.
 - **Guide §4.4:** Docker build context is the repository root so service images can copy shared schemas and code. Root `.dockerignore` is the active ignore file for Compose builds; each service also has `.dockerignore` for direct service-context builds.
-- **Guide §4.3:** Compose contains PostgreSQL and Redis plus all 14 app service names, but the Redis instance is not yet wired into the gateway's temporary local account store; move that state to M2 before multi-replica use.
+- **Guide §4.3:** Compose contains PostgreSQL and Redis plus all 14 app service names; M2 uses both stores, but M1's rate limiter and M3/M6 cache consumers remain process-local/unwired.
 
 ### P1-4 Verdict Engine (added 2026-12-04)
 
 - **Project §5.2 and Guide §3 (M11):** M11 needs estimated build hours and a same-user duplicate assessment for the hard gates, but M9 currently emits neither. The M11 request therefore accepts ADDED `gate_inputs`; missing values stay `unknown` and produce `INSUFFICIENT EVIDENCE`. Decide how M9/M6 will provide these assessments from grounded data.
 - **Project §5.2–5.3 and Guide §3:** The M8 Skeptic/M12 Critic objection contracts do not include the affected verdict dimension. M11 adjusts only accepted objections that carry a dimension; decide where that dimension is assigned and add it to the shared contract before expecting challenge score reductions in Validate.
 - **Project §5.3:** “Smallest change” does not define a search domain. M11 uses the smallest single-dimension score increase in 0.1 steps, tied by dimension order, as documented in `docs/decisions/002-verdict-whatif.md`. Confirm this constrained search; the hypothetical still requires M9 rescoring and supporting evidence.
+
+### P1-3 Tool Layer (added 2026-12-04)
+
+- **Guide §3 (M5 `/fetch`):** The Guide names the endpoint but does not define its request/response fields. Added `url`, `run_id`, `method`, optional JSON `body`, and the response envelope in `libs/schemas`; see `docs/api/m5.md`.
+- **Project §4 (M5), Guide §§3 and 5:** The spec requires a per-run page budget and cache TTL but gives no numeric values. `config/tools.yaml` currently sets 25 pages/run and 3,600 seconds; confirm or tune these operational defaults.
+- **Guide §5:** The API sources have different published quota units. M5 caps GitHub by unauthenticated requests/hour and Product Hunt by requests/window; Product Hunt's official GraphQL quota is complexity-based, which M5 does not estimate. Upstream 429s are surfaced; confirm whether M4 should store rate-limit headers for scheduling/backoff.
+- **Project §4 and Guide §5:** M5 keeps GitHub public-only by not attaching `GITHUB_TOKEN`, since an unrestricted PAT could expose private data. Confirm that public unauthenticated GitHub collection is sufficient; if a token is required, scope and enforce it to public data only.
+- **Guide §9.3:** M5 code, Compose cache volume and unit tests are present, but the Kubernetes NetworkPolicy that restricts internet egress to M5 remains Person 2/M14 work.
+
+### P1-6 Knowledge Base and Ingestion
+
+- **Project §4 and Guide §§2–3:** `feat/kb` adds M6/M6i code and fixture tests. Applying the migration and running real ingestion still require reachable Postgres and BGE model weights.
+- **Project §4 (M6i):** Current raw collection has 10 GitHub records only; the 1,500-card/3-source target remains unmet. HN is denied by M5 robots checks and Product Hunt returned 401. Supply a valid `PRODUCTHUNT_TOKEN`; do not bypass robots for HN.
+- **Guide §3:** M6's added search contract fields and vector/ranking choices are recorded in `docs/api/m6.md` and `docs/decisions/001-kb-stack.md`.
+
+### P1-7 Niche and Trend Analyst
+
+- **Project §4 (M7), Guide §3:** `feat/analyst` exposes the new M7 JSON envelopes; see `docs/api/m7.md`. Niche labels are source-provided; trend and gap definitions are documented as project choices in `docs/decisions/003-analyst-rules.md` and `config/analyst.yaml`.
+- **Project §4 (M7):** Fixture tests pass, but the requested real top 10 niches, five gaps and missing-date share cannot be reported until real M6 cards exist.
+
+### P1-5 Profile and Cache
+
+- **Guide §3 and Figure 1:** The Guide specifies M2 tables but no internal route contract. Added `POST /users`, `POST /users/authenticate`, profile GET/PUT, and versioned cache GET/PUT in `services/profile/routes.py`, using ADDED shared request/response schemas. Confirm these internal paths and envelopes with M1/M13 integration.
+- **Guide Figure 1 and Guide §2.1:** `StudentProfile` uses `hours_per_week` and `team_size`, while the Figure 1 table names `hours` and `team`. M2 stores the JSON schema fields in those Figure 1 columns and adds `weeks_available`, `compute`, and `interests` from the Guide profile example. Confirm this mapping.
+- **Project §4 (M2):** Added `profiles.version` so cache keys can include the profile version; this storage field is not shown in Figure 1. Redis cache keys include this version and the supplied rubric version. M2 defaults `M2_CACHE_TTL_SECONDS` to 3,600 seconds because no TTL value is specified; tune it if needed.
+- **Guide Figure 1, Guide §2.3, M13:** `traces_index` combines Figure 1's `run_id/cost/latency/status` with the per-step fields consumed by M13. The migration adds summary columns to an existing M13-created trace table, and M13 writes them when indexing. Confirm the merged schema before deployment.
+- **Project §4 (M2):** M1 delegates account/profile persistence to M2; JWT signing remains in M1. M2's user routes are internal-network endpoints and have no route-level service token; M14 NetworkPolicy must restrict access to the gateway.
+- **Project §4 (M2), M3/M6:** The versioned cache API is implemented, but M3 verdict and M6 retrieval callers are not wired to it yet. Agree the cache key identity/invalidation fields with those services before relying on cache hits in production.
+- **Project §4 (M2), M1:** M1 issues stateless JWTs after M2 password verification. There is no persisted session/revocation table; confirm that stateless JWT logout/revocation behavior is sufficient for the assignment.

@@ -2,17 +2,14 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from contextlib import contextmanager
 import hashlib
 import hmac
 import json
 import os
 import secrets
-import sqlite3
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -20,17 +17,13 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from libs.schemas import DiscoverRequest, IdeaCard, StudentProfile, ValidateRunRequest
+from libs.schemas import DiscoverRequest, IdeaCard, StudentProfile, UserAuthRequest, UserCreateRequest, ValidateRunRequest
 
 
-class RegisterRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    email: str = Field(min_length=3, max_length=254)
-    password: str = Field(min_length=10, max_length=256)
+RegisterRequest = UserCreateRequest
 
 
-class LoginRequest(RegisterRequest):
-    pass
+LoginRequest = UserAuthRequest
 
 
 class ChallengeRequest(BaseModel):
@@ -67,47 +60,22 @@ _metrics: dict[str, int] = defaultdict(int)
 _rate_limit = int(os.environ.get("GATEWAY_RATE_LIMIT_PER_MINUTE", "60"))
 
 
-def _db_path() -> Path:
-    return Path(os.environ.get("GATEWAY_DB_PATH", "data/gateway.sqlite3"))
-
-
-def _connect() -> sqlite3.Connection:
-    # STUB: temporary M1-owned store until the missing M2 account/profile repository is merged.
-    path = _db_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path)
-    connection.execute("CREATE TABLE IF NOT EXISTS accounts (email TEXT PRIMARY KEY, password_hash TEXT NOT NULL)")
-    connection.execute("CREATE TABLE IF NOT EXISTS profiles (email TEXT PRIMARY KEY, body TEXT NOT NULL)")
-    connection.commit()
-    return connection
-
-
-@contextmanager
-def _db():
-    connection = _connect()
-    try:
-        with connection:
-            yield connection
-    finally:
-        connection.close()
-
-
 def _b64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
 
 
-def _jwt(email: str) -> str:
+def _jwt(user_id: str) -> str:
     secret = os.environ.get("JWT_SECRET")
     if not secret:
         # Ephemeral local secret: tokens expire on process restart. Configure JWT_SECRET for deployment.
         secret = app.state.ephemeral_secret
     header = _b64(b'{"alg":"HS256","typ":"JWT"}')
-    payload = _b64(json.dumps({"sub": email, "exp": int(time.time()) + 3600}, separators=(",", ":")).encode())
+    payload = _b64(json.dumps({"sub": user_id, "exp": int(time.time()) + 3600}, separators=(",", ":")).encode())
     signature = _b64(hmac.new(secret.encode(), f"{header}.{payload}".encode(), hashlib.sha256).digest())
     return f"{header}.{payload}.{signature}"
 
 
-def _email_from_token(token: str) -> str:
+def _user_id_from_token(token: str) -> str:
     try:
         header, payload, signature = token.split(".")
         secret = os.environ.get("JWT_SECRET") or app.state.ephemeral_secret
@@ -125,7 +93,7 @@ def _email_from_token(token: str) -> str:
 def current_user(authorization: str | None = Header(default=None)) -> str:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="bearer token required")
-    return _email_from_token(authorization[7:])
+    return _user_id_from_token(authorization[7:])
 
 
 @app.middleware("http")
@@ -150,13 +118,32 @@ def fastapi_json(status: int, body: dict[str, Any]):
 @app.on_event("startup")
 def startup() -> None:
     app.state.ephemeral_secret = secrets.token_urlsafe(32)
-    _connect().close()
 
 
-def _profile(email: str) -> dict[str, Any] | None:
-    with _db() as db:
-        row = db.execute("SELECT body FROM profiles WHERE email=?", (email,)).fetchone()
-    return json.loads(row[0]) if row else None
+async def _profile(user_id: str) -> dict[str, Any] | None:
+    try:
+        result = await _profile_request("GET", f"/profiles/{user_id}")
+    except HTTPException as exc:
+        if exc.status_code == 404:
+            return None
+        raise
+    return result["profile"]
+
+
+async def _profile_request(method: str, path: str, body: Any = None) -> Any:
+    base = os.environ.get("PROFILE_BASE_URL", "http://profile:8000").rstrip("/")
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.request(method, f"{base}{path}", json=body)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail=f"M2 profile service unavailable ({type(exc).__name__})") from exc
+    if response.is_error:
+        try:
+            detail = response.json().get("detail", "M2 request failed")
+        except ValueError:
+            detail = "M2 request failed"
+        raise HTTPException(status_code=response.status_code, detail=detail)
+    return response.json() if response.content else {}
 
 
 async def _request(service_env: str, default: str, path: str, method: str = "GET", body: Any = None) -> Any:
@@ -171,58 +158,35 @@ async def _request(service_env: str, default: str, path: str, method: str = "GET
 
 
 @app.post("/auth/register", status_code=201)
-def register(request: RegisterRequest) -> dict[str, str]:
-    email = request.email.strip().lower()
-    if "@" not in email:
-        raise HTTPException(status_code=422, detail="email must contain @")
-    salt = secrets.token_bytes(16)
-    derived = hashlib.scrypt(request.password.encode(), salt=salt, n=2**14, r=8, p=1)
-    encoded = f"scrypt${_b64(salt)}${_b64(derived)}"
-    try:
-        with _db() as db:
-            db.execute("INSERT INTO accounts(email,password_hash) VALUES(?,?)", (email, encoded))
-    except sqlite3.IntegrityError as exc:
-        raise HTTPException(status_code=409, detail="account already exists") from exc
-    return {"access_token": _jwt(email), "token_type": "bearer"}
+async def register(request: RegisterRequest) -> dict[str, str]:
+    user = await _profile_request("POST", "/users", request.model_dump(mode="json"))
+    return {"access_token": _jwt(user["id"]), "token_type": "bearer"}
 
 
 @app.post("/auth/login")
-def login(request: LoginRequest) -> dict[str, str]:
-    email = request.email.strip().lower()
-    with _db() as db:
-        row = db.execute("SELECT password_hash FROM accounts WHERE email=?", (email,)).fetchone()
-    if not row:
-        raise HTTPException(status_code=401, detail="invalid credentials")
-    try:
-        _, salt_text, digest_text = row[0].split("$")
-        salt = base64.urlsafe_b64decode(salt_text + "=" * (-len(salt_text) % 4))
-        actual = _b64(hashlib.scrypt(request.password.encode(), salt=salt, n=2**14, r=8, p=1))
-        if not hmac.compare_digest(actual, digest_text):
-            raise ValueError("bad password")
-    except (ValueError, TypeError) as exc:
-        raise HTTPException(status_code=401, detail="invalid credentials") from exc
-    return {"access_token": _jwt(email), "token_type": "bearer"}
+async def login(request: LoginRequest) -> dict[str, str]:
+    user = await _profile_request("POST", "/users/authenticate", request.model_dump(mode="json"))
+    return {"access_token": _jwt(user["id"]), "token_type": "bearer"}
 
 
 @app.get("/profile")
-def get_profile(email: str = Depends(current_user)) -> dict[str, Any]:
-    profile = _profile(email)
+async def get_profile(user_id: str = Depends(current_user)) -> dict[str, Any]:
+    profile = await _profile(user_id)
     if profile is None:
         raise HTTPException(status_code=404, detail="profile not set")
     return profile
 
 
 @app.put("/profile")
-def put_profile(profile: StudentProfile, email: str = Depends(current_user)) -> dict[str, Any]:
-    body = profile.model_copy(update={"user_id": email}).model_dump(mode="json")
-    with _db() as db:
-        db.execute("INSERT INTO profiles(email,body) VALUES(?,?) ON CONFLICT(email) DO UPDATE SET body=excluded.body", (email, json.dumps(body)))
-    return body
+async def put_profile(profile: StudentProfile, user_id: str = Depends(current_user)) -> dict[str, Any]:
+    body = profile.model_copy(update={"user_id": user_id}).model_dump(mode="json")
+    result = await _profile_request("PUT", f"/profiles/{user_id}", body)
+    return result["profile"]
 
 
 @app.post("/discover")
-async def discover(request: DiscoverRequest, email: str = Depends(current_user)) -> dict[str, Any]:
-    profile = _profile(email)
+async def discover(request: DiscoverRequest, user_id: str = Depends(current_user)) -> dict[str, Any]:
+    profile = await _profile(user_id)
     if profile is None:
         raise HTTPException(status_code=409, detail="save a profile before Discover")
     result = await _request("IDEATION_BASE_URL", "http://ideation:8000", "/discover", "POST", {**request.model_dump(mode="json"), "profile": profile})
@@ -231,8 +195,8 @@ async def discover(request: DiscoverRequest, email: str = Depends(current_user))
 
 
 @app.post("/validate")
-async def validate(request: ValidateRunRequest, email: str = Depends(current_user)) -> dict[str, Any]:
-    profile = _profile(email)
+async def validate(request: ValidateRunRequest, user_id: str = Depends(current_user)) -> dict[str, Any]:
+    profile = await _profile(user_id)
     if profile is None:
         raise HTTPException(status_code=409, detail="save a profile before Validate")
     body = request.model_copy(update={"profile": StudentProfile.model_validate(profile)}).model_dump(mode="json")
@@ -255,7 +219,7 @@ async def run_events(run_id: str, request: Request, access_token: str | None = N
     token = authorization[7:] if authorization.startswith("Bearer ") else access_token
     if not token:
         raise HTTPException(status_code=401, detail="bearer token required")
-    _email_from_token(token)
+    _user_id_from_token(token)
     async def events():
         cursor = 0
         for _ in range(60):
@@ -341,12 +305,7 @@ def compare(left: str, right: str, email: str = Depends(current_user)) -> dict[s
 
 @app.get("/metrics")
 def metrics() -> dict[str, int]:
-    return {"requests_limited_total": _metrics["rate_limited"], "registered_accounts": _account_count()}
-
-
-def _account_count() -> int:
-    with _db() as db:
-        return int(db.execute("SELECT count(*) FROM accounts").fetchone()[0])
+    return {"requests_limited_total": _metrics["rate_limited"]}
 
 
 @app.get("/runtime-config.json")
@@ -361,9 +320,9 @@ def health() -> dict[str, str]:
 
 
 @app.get("/ready")
-def ready() -> dict[str, str]:
+async def ready() -> dict[str, str]:
     try:
-        _connect().close()
-    except sqlite3.Error as exc:
-        raise HTTPException(status_code=503, detail="gateway account store unavailable") from exc
+        await _profile_request("GET", "/ready")
+    except HTTPException as exc:
+        raise HTTPException(status_code=503, detail="M2 profile service unavailable") from exc
     return {"status": "ready"}

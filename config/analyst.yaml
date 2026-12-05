@@ -1,0 +1,10 @@
+# Operational definitions for M7. These thresholds are our project choices, not spec values.
+trend:
+  rising_growth_min: 0.20
+  saturated_launches_min: 10
+  saturated_growth_max: 0.05
+gaps:
+  complaint_card_min: 2
+  few_products_max: 1
+  complaint_terms: ["slow", "expensive", "manual", "hard", "painful", "frustrating", "need", "wish", "problem"]
+  product_sources: ["github", "producthunt"]

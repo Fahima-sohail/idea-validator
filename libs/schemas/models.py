@@ -36,6 +36,53 @@ class StudentProfile(ContractModel):
     interests: list[str] = Field(default_factory=list)
 
 
+# ADDED: Guide §3 defines public APIs but does not enumerate M2's internal user/profile/cache endpoints.
+class UserCreateRequest(ContractModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=10, max_length=256)
+
+
+class UserAuthRequest(ContractModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=10, max_length=256)
+
+
+class UserRecord(ContractModel):
+    id: str
+    email: str
+    created_at: str
+
+
+class AuthenticatedUser(ContractModel):
+    id: str
+    email: str
+
+
+class ProfileRecord(ContractModel):
+    profile: StudentProfile
+    # ADDED: profile version is needed to isolate cached verdicts after profile changes.
+    profile_version: int = Field(ge=1)
+
+
+class CacheWriteRequest(ContractModel):
+    # ADDED: Cache keys/values are not defined in Guide §3; versions are required by Project §4 M2.
+    profile_version: int = Field(ge=1)
+    rubric_version: str = Field(min_length=1)
+    value: dict[str, Any]
+
+
+class CacheReadResponse(ContractModel):
+    # ADDED: Guide §3 does not define cache endpoint response fields.
+    cache_hit: bool
+    value: dict[str, Any] | None = None
+
+
+class CacheWriteResponse(ContractModel):
+    # ADDED: Guide §3 does not define cache write response fields.
+    cache_hit: bool
+    ttl_seconds: int = Field(ge=1)
+
+
 class EvidenceItem(ContractModel):
     evidence_id: str
     card_id: str
@@ -43,6 +90,42 @@ class EvidenceItem(ContractModel):
     source: str | None = None
     url: str | None = None
     retrieved_at: str | None = None
+
+
+# ADDED: Guide §3 names M6 POST /search and its filters but leaves the request and response envelopes implicit.
+class SearchRequest(ContractModel):
+    query: str = Field(min_length=1, max_length=4000)
+    date_from: str | None = None
+    date_to: str | None = None
+    source: str | None = None
+    niche: str | None = None
+    limit: int = Field(default=10, ge=1, le=100)
+
+
+class SearchResponse(ContractModel):
+    evidence: list[EvidenceItem]
+    freshness: dict[str, str | None]
+    coverage: dict[str, Any]
+
+
+# ADDED: Project M7 requires niche/trend/gap endpoints but Guide §3 has no M7 JSON envelopes.
+class NicheRecord(ContractModel):
+    name: str
+    size: int = Field(ge=0)
+    trend: Literal["rising", "flat", "saturated"]
+
+
+class NicheTrendRecord(ContractModel):
+    name: str
+    trend: Literal["rising", "flat", "saturated"]
+    monthly: list[dict[str, Any]]
+
+
+class NicheGapRecord(ContractModel):
+    name: str
+    complaint_cards: int = Field(ge=0)
+    product_count: int = Field(ge=0)
+    evidence_card_ids: list[str]
 
 
 class DimensionScore(ContractModel):
@@ -100,6 +183,26 @@ class WhatIfResponse(ContractModel):
     version: int
     current_verdict: Literal["GO", "PIVOT", "NO-GO", "INSUFFICIENT EVIDENCE"]
     what_would_make_go: list[dict[str, Any]]
+
+
+class FetchRequest(ContractModel):
+    # ADDED: Guide §3 identifies POST /fetch but does not enumerate its request fields.
+    url: str
+    run_id: str
+    method: Literal["GET", "POST"] = "GET"
+    # ADDED: Product Hunt's documented official API is GraphQL POST; body carries its query.
+    body: dict[str, Any] | None = None
+
+
+class FetchResponse(ContractModel):
+    # ADDED: Guide §3 names M5 /fetch but does not define a response envelope.
+    url: str
+    status_code: int
+    content_type: str
+    body: str
+    fetched_at: str
+    cache_hit: bool
+    removed: dict[str, int]
 
 
 class ScoreAbstention(ContractModel):
