@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -96,7 +97,8 @@ def test_empty_source_writes_empty_file_without_fabricating_rows(tmp_path):
     client = httpx.Client(transport=httpx.MockTransport(handler))
     collector = ScoutCollector(m5_base_url="http://m5.test", raw_dir=tmp_path, client=client, sleep=lambda _seconds: None)
     assert collector.collect("hn", limit=4, run_id="empty-run") == []
-    assert (tmp_path / "hn" / "2026-12-04.jsonl").read_text(encoding="utf-8") == ""
+    output_day = datetime.now(timezone.utc).date().isoformat()
+    assert (tmp_path / "hn" / f"{output_day}.jsonl").read_text(encoding="utf-8") == ""
     client.close()
 
 
@@ -109,7 +111,8 @@ def test_bad_hn_items_are_skipped_and_no_row_is_invented(tmp_path):
     client = httpx.Client(transport=httpx.MockTransport(handler))
     collector = ScoutCollector(m5_base_url="http://m5.test", raw_dir=tmp_path, client=client, sleep=lambda _seconds: None)
     assert collector.collect("hn", limit=1, run_id="bad-item-run") == []
-    assert (tmp_path / "hn" / "2026-12-04.jsonl").read_text(encoding="utf-8") == ""
+    output_day = datetime.now(timezone.utc).date().isoformat()
+    assert (tmp_path / "hn" / f"{output_day}.jsonl").read_text(encoding="utf-8") == ""
     client.close()
 
 
