@@ -90,7 +90,38 @@ services:
   kb:
     image: idea-validator/kb:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/kb/Dockerfile }
-    environment: { STUB_SERVICE_NAME: kb }
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      VECTOR_DB_PATH: /app/data/vector_store/kb.sqlite3
+      EMBEDDING_MODEL: BAAI/bge-small-en-v1.5
+      FASTEMBED_CACHE_PATH: /app/model-cache
+    volumes:
+      - kb-vector-data:/app/data/vector_store
+      - ./.cache/fastembed:/app/model-cache
+    depends_on:
+      profile: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  ingestion:
+    image: idea-validator/kb:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
+    build: { context: ., dockerfile: services/kb/Dockerfile }
+    profiles: [jobs]
+    command: ["python", "-m", "jobs.ingestion"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      SCOUTS_RAW_DIR: /app/data/raw
+      VECTOR_DB_PATH: /app/data/vector_store/kb.sqlite3
+      EMBEDDING_MODEL: BAAI/bge-small-en-v1.5
+      FASTEMBED_CACHE_PATH: /app/model-cache
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - kb-vector-data:/app/data/vector_store
+      - ./.cache/fastembed:/app/model-cache
+    depends_on:
+      profile: { condition: service_healthy }
   analyst:
     image: idea-validator/analyst:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/analyst/Dockerfile }
@@ -141,3 +172,4 @@ volumes:
   gateway-data-v2:
   traces-data-v2:
   tools-cache-data:
+  kb-vector-data:

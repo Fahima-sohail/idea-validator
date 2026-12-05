@@ -92,6 +92,22 @@ class EvidenceItem(ContractModel):
     retrieved_at: str | None = None
 
 
+# ADDED: Guide §3 names M6 POST /search and its filters but leaves the request and response envelopes implicit.
+class SearchRequest(ContractModel):
+    query: str = Field(min_length=1, max_length=4000)
+    date_from: str | None = None
+    date_to: str | None = None
+    source: str | None = None
+    niche: str | None = None
+    limit: int = Field(default=10, ge=1, le=100)
+
+
+class SearchResponse(ContractModel):
+    evidence: list[EvidenceItem]
+    freshness: dict[str, str | None]
+    coverage: dict[str, Any]
+
+
 class DimensionScore(ContractModel):
     dimension: Literal[
         "demand_pain", "competition", "differentiation", "feasibility", "risk", "learning"

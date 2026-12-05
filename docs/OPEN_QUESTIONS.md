@@ -1,12 +1,19 @@
 # Open questions
 
+## P1-6 Knowledge Base and ingestion
+
+- **Guide §3 (M6 `/search`):** The Guide says “query with filters” but gives no request/response envelope or exact filter field names. Added `SearchRequest`/`SearchResponse` with `query`, `date_from`, `date_to`, `source`, `niche`, `limit`, and evidence/freshness/coverage; documented in `docs/api/m6.md`.
+- **Project §4 (M6):** The project requires retrieval quality on at least 20 hand-written queries but does not give a ranking formula. Implemented vector plus FTS5 reciprocal rank fusion; evaluate and tune with 20 real-card queries before calling quality measured.
+- **Project §4 (M6i):** The target is at least 1,500 cards from at least 3 sources. Current raw snapshot contains only 10 GitHub rows. HN requests are denied by the M5 robots policy and Product Hunt returned HTTP 401; successful collection requires a valid `PRODUCTHUNT_TOKEN` and a permitted official-source path for HN. No cards were fabricated.
+- **Guide §2 and Project §4 (M6i):** Chosen model BAAI/bge-small-en-v1.5 is listed by FastEmbed as 384-dimensional and 0.067 GB. A real embedding attempt failed because this environment cannot resolve `huggingface.co`; the model must be downloaded into `.cache/fastembed` (or the Compose model-cache volume) on a network-enabled machine before production ingestion/search readiness can be verified. See `docs/decisions/001-kb-stack.md`.
+
 ## P1-8 scorer
 
 - **Project §4 (M9), Project §5.1 (six dimensions), Guide §3 (M10 `/score`), Guide §10:** M9 names four scorers but the verdict has six dimensions. Implemented a fifth scorer group for Learning, as requested. Confirm whether Learning should remain a separate fifth scorer.
 - **Guide §3 (M10 `/score`):** The request only specifies rubric, idea and evidence, but M9 must send computed features. Added optional `computed_features` to `ScoreRequest` and service calls. Confirm this contract addition.
 - **Guide §3 and Guide §2.2:** No abstention JSON shape is given. Added `ScoreAbstention` with `abstained`, `dimension`, `reason`, `rubric_version`.
-- **Project §5.1 and Guide §10:** The bootstrap checkout has no M6 service/database or real cards. Each rubric therefore has anchors and an empty `examples` list. The required worked examples for levels 0–5, each tied to a real source card id, cannot be authored or validated here. Add them after M6 cards are available; do not treat Guide's illustrative IDs as KB records.
-- **Guide §3 (M6 `/search`), Guide §3 (M10 `/score`):** Search request/response shape beyond “query with filters” and the `/score` model field contract are not fully enumerated. M9 currently sends `{"query": ...}` and accepts `evidence` or `items`; confirm against the M6 implementation.
+- **Project §5.1 and Guide §10:** The current raw snapshot is only 10 GitHub rows and not a set of 1,500 indexed cards. Rubric examples tied to real source card ids, all-level worked examples and the required draft labels remain pending sufficient real KB data.
+- **Guide §3 (M6 `/search`), Guide §3 (M10 `/score`):** The M6 request/response envelope is now in `libs/schemas/models.py` and `docs/api/m6.md`; those request/response field names were added because the Guide does not list them. M9 currently sends `{"query": ...}` and accepts `evidence` or `items`; verify the integration after merging M6.
 - **Guide §6.2:** Hosted endpoint protocol is unspecified. M10 currently assumes OpenAI-compatible `POST {LLM_BASE_URL}/chat/completions` with `LLM_API_KEY` and `LLM_MODEL`.
 - **Guide §3 (M9 `/validate`):** Added optional evidence on the existing M9 request so M3 can do the distinct evidence-retrieval workflow step; if omitted, M9 still searches M6 itself.
 - **Project §4 (M9):** Implemented operational feature proxies from evidence text. `n_sources` counts distinct card ids, `n_platforms` counts source labels, trend growth remains null without persisted dated M7 statistics, and risk/competition/language features are keyword counts. Review these proxies before interpreting scores.
@@ -49,7 +56,7 @@
 
 ## P1-13 Containers and smoke test
 
-- **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at initial containerization. M2, M4, M5, and M11 now have feature-branch implementations; M6 and M7 remain STUBs with failing `/ready`. Merge the implemented branches and rebuild before accepting readiness or a Validate run.
+- **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at initial containerization. M2, M4, M5, M6 code, and M11 now have feature-branch implementations; M7 remains a STUB. M6 needs BGE model weights before real retrieval is ready. Merge the implemented branches and rebuild before accepting a Validate run.
 - **Guide §7:** M13's config has no numeric budget limits because the spec gives none. Its `/ready` remains unavailable until the team selects positive limits; no values were invented for Compose.
 - **Guide §4.4:** Docker build context is the repository root so service images can copy shared schemas and code. Root `.dockerignore` is the active ignore file for Compose builds; each service also has `.dockerignore` for direct service-context builds.
 - **Guide §4.3:** Compose contains PostgreSQL and Redis plus all 14 app service names; M2 uses both stores, while M1's rate limiter and M3/M6 cache clients still need multi-replica/shared-cache integration.
