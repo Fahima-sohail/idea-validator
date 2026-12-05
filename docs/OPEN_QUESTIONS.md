@@ -8,6 +8,7 @@
 - **Guide §9.1:** The vector-store product and M6 persistence contract are not defined in this checkout. Add a vector database only after M6 is selected/merged.
 - **Guide §9.2:** The example Scout CronJob uses `--source hn`, but the current M4 service is a stub and its command contract is unavailable. Do not schedule it until M4 implements and documents that CLI.
 - **Guide §9.1 and Figure 3:** Ingress class, hostnames, and DNS/TLS are cluster-specific and not defined. The sample Ingress hosts need confirmation for the actual cluster/controller.
+- **Guide §§4.3–4.4, §9.2:** The known M2/M4/M5/M6/M7 STUB containers return 503 from `/ready`, so Kubernetes omits their pods from Service endpoints. Ideation and Orchestrator check dependency `/health` through those Services and remain unready while those modules are stubs. Keep this fail-closed; do not set `publishNotReadyAddresses` just to make the readiness probes pass, since that would route application traffic to unready STUBs. Revisit after the module implementations replace the STUBs.
 - **Guide §8:** Retrieval quality thresholds and a real evaluation dataset are absent because Hacker News/M6 data is pending. The CI job marks this quality gate `STUB:` rather than reporting fabricated results.
 - **Project §4 M13, Guide §7/§10:** Evaluation and drift schemas/baselines are not defined and labelled data is absent. Dashboard evaluation/drift reporting and nightly evaluation remain `STUB:`.
 
