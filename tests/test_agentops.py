@@ -1,5 +1,5 @@
 from libs.schemas import TraceRecord
-from services.agentops.budgets import BudgetLimits, BudgetLedger
+from services.agentops.budgets import BudgetLedger, BudgetLimits
 from services.agentops.metrics import calculate_metrics
 from services.agentops.storage import TraceStore
 
@@ -51,3 +51,22 @@ def test_budget_ledger_stops_at_configured_cap():
     result = ledger.check(tokens=101, pages=1, steps=1, cost_usd=0.1)
     assert not result.allowed
     assert "tokens" in result.exceeded
+
+
+def test_trace_store_builds_safe_postgres_url_from_secret_components(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("POSTGRES_USER", "local_user")
+    monkeypatch.setenv("POSTGRES_PASSWORD", "value/with@reserved:chars")
+    monkeypatch.setenv("POSTGRES_DB", "local_db")
+    monkeypatch.setenv("POSTGRES_HOST", "postgres")
+    monkeypatch.setenv("POSTGRES_PORT", "5432")
+
+    store = TraceStore.from_env()
+    url = store.index.engine.url
+
+    assert url.drivername == "postgresql+psycopg"
+    assert url.username == "local_user"
+    assert url.password == "value/with@reserved:chars"
+    assert url.host == "postgres"
+    assert url.port == 5432
+    assert url.database == "local_db"

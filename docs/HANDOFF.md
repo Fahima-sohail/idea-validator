@@ -123,8 +123,9 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 - M6 code is on `feat/kb`; real ingestion/search remains blocked until model weights are available, and the 1,500-card target is unmet. M7 code is on `feat/analyst`; real reports need actual M6 cards.
 - M10 local fine-tuned model serving: Person 2 STUB. Hosted scoring interface is implemented.
 - M10t fine-tuning dataset/training/comparison: only draft scaffolds and a manual reviewer are present on `feat/datasets`; no examples, labels, training or comparison results.
-- M13 dashboard, evaluation harness and drift reports: not started (Person 2). M13 core is present, but caps are unset.
-- M2 cache endpoints are implemented, but M3 verdict and M6 retrieval code do not call them yet; cache behavior is verified directly at the M2 service layer.
+- M13 trace dashboard is implemented in `services/agentops/dashboard.html`, with trace-derived metrics and summaries. Evaluation harness and drift reports remain `STUB:` pending reviewed labelled ideas and a baseline; numeric budget caps are unset.
+- M14 foundation includes Kind/Calico manifests, NetworkPolicy tests, GitHub Actions, Jenkins, and a runbook. It has not been verified on a live cluster or hosted CI/Jenkins; no corresponding screenshots have been captured.
+- M2 service and versioned cache endpoints are implemented; M3 verdict and M6 retrieval do not yet call the cache. M1 account/profile integration must be verified end to end.
 - M12 approval persistence and M3 version-2 snapshots remain process-local until their M2 repositories are wired.
 - M1 answer/approval resume, idea version lookup and comparison routes currently return 501 where the corresponding contracts/backends are not implemented.
 - The raw source snapshot currently has 10 GitHub rows and no successful HN/Product Hunt rows; it is not a KB or 1,500 idea cards. M6 source code is now on `feat/kb`; the real BGE model download failed due DNS, so no DB card count is available from this session.
@@ -144,7 +145,7 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 3. Have M9/M6 provide grounded estimated build hours and duplicate assessments to M11; configure explicit, team-approved positive M13 budget caps.
 4. Review/merge M7, then wire M8/M9 to real niche, gap and trend responses; rerun Validate and Discover workflows with real cards.
 5. Build M10 local serving and M10t fine-tuning using reviewed real-card examples, then compare hosted/base/fine-tuned outputs and report confusion matrices.
-6. Finish M13 dashboard/evaluation/drift work and M14 GitHub Actions, Jenkins, Kubernetes deployment, NetworkPolicy, rollout/rollback and proof screenshots.
+6. Run the platform steps in `docs/platform.md`; measure workload resources with `kubectl top`, configure protected `main` and Jenkins credentials, then capture the pending evidence in `docs/SCREENSHOT_CHECKLIST.md`.
 
 Keys/credentials needed for that work: `LLM_API_KEY` for hosted scoring/ideation; `GITHUB_TOKEN` if the official GitHub API usage chosen needs authenticated quota; `PRODUCTHUNT_TOKEN` for Product Hunt API access. The GitHub repository account must be able to configure branch protection/actions and Jenkins credentials. No secret value is stored in this document.
 

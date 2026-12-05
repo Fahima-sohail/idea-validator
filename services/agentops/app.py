@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import yaml
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 
 from libs.schemas import RunBudgetCheckRequest, RunBudgetCheckResponse, TraceRecord
 from services.agentops.budgets import BudgetLedger, BudgetLimits
@@ -44,7 +45,7 @@ def traces_root() -> Path:
 @app.post("/trace")
 def write_trace(record: TraceRecord) -> dict[str, Any]:
     if not record.ts:
-        record = record.model_copy(update={"ts": datetime.now(timezone.utc).isoformat()})
+        record = record.model_copy(update={"ts": datetime.now(UTC).isoformat()})
     try:
         path = get_store().append(record)
     except Exception as exc:
@@ -55,7 +56,7 @@ def write_trace(record: TraceRecord) -> dict[str, Any]:
 @app.get("/runs/{run_id}/trace", response_model=list[TraceRecord])
 def read_trace(run_id: str) -> list[TraceRecord]:
     try:
-        return TraceStore(traces_root(), index=object()).read_run(run_id)
+        return TraceStore.read_from(traces_root(), run_id)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -64,7 +65,7 @@ def read_trace(run_id: str) -> list[TraceRecord]:
 def check_budget(request: RunBudgetCheckRequest) -> dict[str, Any]:
     limits = load_limits()
     try:
-        records = TraceStore(traces_root(), index=object()).read_run(request.run_id)
+        records = TraceStore.read_from(traces_root(), request.run_id)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     usage = {
@@ -86,10 +87,15 @@ def metrics() -> dict[str, Any]:
     root = traces_root()
     for path in root.glob("*.jsonl") if root.exists() else []:
         try:
-            records.extend(TraceStore(root, index=object()).read_run(path.stem))
+            records.extend(TraceStore.read_from(root, path.stem))
         except Exception as exc:
             raise HTTPException(status_code=500, detail=f"could not read trace file ({type(exc).__name__})") from exc
     return calculate_metrics(records)
+
+
+@app.get("/dashboard", response_class=FileResponse)
+def dashboard() -> FileResponse:
+    return FileResponse(Path(__file__).with_name("dashboard.html"), media_type="text/html")
 
 
 @app.get("/health")
