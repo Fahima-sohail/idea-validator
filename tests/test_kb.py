@@ -6,9 +6,10 @@ import numpy as np
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from jobs.ingestion.pipeline import IngestionPipeline, _normalized_name, _record
+from jobs.ingestion.backfill_sources import backfill
+from jobs.ingestion.pipeline import IngestionPipeline, _card_id_for_url, _insert_card_do_nothing, _normalized_name, _record
 from libs.schemas.models import SearchRequest
-from services.kb.models import Card, CardChunk, IngestionRun, KbBase
+from services.kb.models import Card, CardChunk, CardSource, IngestionRun, KbBase
 from services.kb.service import KnowledgeBase
 from services.kb.vector_store import EmbeddedVectorStore
 
@@ -59,6 +60,74 @@ def test_ingestion_idempotent_and_records_runs(tmp_path):
         assert len(list(db.scalars(select(IngestionRun)))) == 2
 
 
+def test_ingestion_persists_source_link_for_each_inserted_card(tmp_path):
+    engine, pipeline, _ = fixture_system(tmp_path)
+    path = tmp_path / "source-link.jsonl"
+    raw = {"url": "https://github.com/a/source-link", "source": "github",
+           "text": "Source Link Project\nA project with provenance.",
+           "fetched_at": "2026-12-04T00:00:00Z"}
+    path.write_text(json.dumps(raw) + "\n", encoding="utf-8")
+
+    assert pipeline.ingest_file(path, "github") == {"added": 1, "dropped": 0}
+    with Session(engine) as db:
+        card = db.get(Card, _card_id_for_url(raw["url"]))
+        sources = list(db.scalars(select(CardSource).where(CardSource.card_id == card.id)))
+        assert len(sources) == 1
+        assert (sources[0].platform, sources[0].url) == ("github", raw["url"])
+
+
+def test_cross_source_same_card_id_is_dropped_without_primary_key_conflict(tmp_path, caplog):
+    caplog.set_level("INFO", logger="ingestion")
+    engine, pipeline, _ = fixture_system(tmp_path)
+    url = "https://github.com/example/shared-project"
+    first = tmp_path / "github.jsonl"
+    second = tmp_path / "hn.jsonl"
+    first.write_text(json.dumps({"url": url, "text": "GitHub Project\nRepository description", "fetched_at": "2026-12-04T00:00:00Z"}) + "\n", encoding="utf-8")
+    second.write_text(json.dumps({"url": url, "text": "Show HN Project\nDiscussion description", "fetched_at": "2026-12-04T00:00:00Z"}) + "\n", encoding="utf-8")
+
+    assert pipeline.ingest_file(first, "github") == {"added": 1, "dropped": 0}
+    assert pipeline.ingest_file(second, "hn") == {"added": 0, "dropped": 1}
+    assert "reason=card_id_exists" in caplog.text
+    with Session(engine) as db:
+        assert len(list(db.scalars(select(Card)))) == 1
+        assert len(list(db.scalars(select(CardSource)))) == 1
+
+
+def test_duplicate_card_id_within_input_batch_is_dropped_with_reason(tmp_path, caplog):
+    caplog.set_level("INFO", logger="ingestion")
+    _, pipeline, _ = fixture_system(tmp_path)
+    url = "https://github.com/example/in_batch"
+    path = tmp_path / "duplicates.jsonl"
+    rows = [
+        {"url": url, "text": "GitHub Project\nRepository description", "fetched_at": "2026-12-04T00:00:00Z"},
+        {"url": url, "text": "Alternate Project Name\nSecond source record", "fetched_at": "2026-12-04T00:00:00Z"},
+    ]
+    path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+
+    assert pipeline.ingest_file(path, "github") == {"added": 1, "dropped": 1}
+    assert "reason=card_id_duplicate_in_batch" in caplog.text
+
+
+def test_card_insert_uses_on_conflict_do_nothing_for_primary_key(tmp_path):
+    engine, _, _ = fixture_system(tmp_path)
+    values = {
+        "id": "card_safe_insert",
+        "name": "Safe Insert",
+        "normalized_name": "safe insert",
+        "one_liner": "Safe insert test",
+        "full_text": "Safe insert test",
+        "published_at": None,
+        "niche": None,
+        "stage": "unknown",
+    }
+    with Session(engine) as db:
+        assert _insert_card_do_nothing(db, values) is True
+        db.commit()
+    with Session(engine) as db:
+        assert _insert_card_do_nothing(db, values) is False
+        db.commit()
+
+
 def test_search_returns_known_card_and_applies_filters(tmp_path):
     _, pipeline, kb = fixture_system(tmp_path)
     path = tmp_path / "raw.jsonl"
@@ -99,3 +168,26 @@ def test_failed_embedding_does_not_create_partial_card(tmp_path):
     with Session(engine) as db:
         assert list(db.scalars(select(Card))) == []
         assert list(db.scalars(select(CardChunk))) == []
+
+
+def test_backfill_attaches_every_exact_raw_source_match_only(tmp_path):
+    engine, _, _ = fixture_system(tmp_path)
+    url = "https://github.com/example/multi-source"
+    card_id = _card_id_for_url(url)
+    with Session(engine) as db:
+        db.add(Card(id=card_id, name="Existing", normalized_name="existing", one_liner="", full_text="Existing card",
+                    published_at=None, niche=None, stage="unknown"))
+        db.commit()
+    for source in ("github", "hn"):
+        directory = tmp_path / "raw" / source
+        directory.mkdir(parents=True)
+        raw = {"source": source, "url": url, "fetched_at": "2026-12-04T00:00:00Z", "text": "Public text"}
+        (directory / "items.jsonl").write_text(json.dumps(raw) + "\n", encoding="utf-8")
+
+    result = backfill(f"sqlite:///{tmp_path / 'kb-test.sqlite3'}", tmp_path / "raw", apply=True)
+
+    assert result["matched_unique_cards"] == 1
+    assert result["source_links_added_by_source"] == {"github": 1, "hn": 1}
+    with Session(engine) as db:
+        links = list(db.scalars(select(CardSource).where(CardSource.card_id == card_id)))
+        assert {link.platform for link in links} == {"github", "hn"}

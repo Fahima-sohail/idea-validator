@@ -4,12 +4,15 @@ import hashlib
 import json
 import logging
 import re
+from collections import defaultdict
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from fastembed import TextEmbedding
 from sqlalchemy import create_engine, select
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from libs.schemas.models import IdeaCard
@@ -17,6 +20,27 @@ from services.kb.models import Card, CardChunk, CardSource, IngestionRun
 from services.kb.vector_store import EmbeddedVectorStore
 
 LOGGER = logging.getLogger("ingestion")
+
+
+def _card_id_for_url(url: str) -> str:
+    """Canonical card key: card_ + first 24 hex chars of SHA-256(URL UTF-8)."""
+    return f"card_{hashlib.sha256(url.encode('utf-8')).hexdigest()[:24]}"
+
+
+def _card_source_id(source: str, url: str) -> str:
+    return f"src_{hashlib.sha256((source + url).encode('utf-8')).hexdigest()[:24]}"
+
+
+def _insert_card_do_nothing(db: Session, values: dict[str, Any]) -> bool:
+    """Insert a card unless its primary-key id appeared after preflight dedupe."""
+    dialect = db.bind.dialect.name
+    if dialect == "postgresql":
+        statement = postgresql_insert(Card).values(**values).on_conflict_do_nothing(index_elements=[Card.id])
+    elif dialect == "sqlite":
+        statement = sqlite_insert(Card).values(**values).on_conflict_do_nothing(index_elements=[Card.id])
+    else:
+        raise RuntimeError(f"card conflict-safe ingestion is unsupported for SQL dialect {dialect}")
+    return db.execute(statement).rowcount == 1
 
 
 def clean_text(text: str) -> str:
@@ -76,14 +100,15 @@ def _record(raw: dict[str, Any], source: str) -> dict[str, Any] | None:
             fetched_at = fetched_at.replace(tzinfo=timezone.utc)
     except ValueError:
         fetched_at = datetime.now(timezone.utc)
-    digest = hashlib.sha256(url.encode()).hexdigest()[:24]
+    card_id = _card_id_for_url(url)
     niche_values = raw.get("niche_tags", [])
     niche = raw.get("niche") or (niche_values[0] if isinstance(niche_values, list) and niche_values else None)
-    IdeaCard(id=f"card_{digest}", name=name, summary=text[:500], niche_tags=niche_values if isinstance(niche_values, list) else [],
-             source=source, url=url, published_at=published.isoformat() if published else None, text=text)
-    return {"id": f"card_{digest}", "name": name, "normalized_name": normalized, "one_liner": text[:500],
+    IdeaCard(id=card_id, name=name, summary=text[:500], niche_tags=niche_values if isinstance(niche_values, list) else [],
+             source=source, url=url, published_at=published.isoformat() if published else None, text=text,
+             stage=str(raw.get("stage", "unknown")))
+    return {"id": card_id, "name": name, "normalized_name": normalized, "one_liner": text[:500],
             "full_text": text, "source": source, "url": url, "fetched_at": fetched_at,
-            "published_at": published, "niche": niche}
+            "published_at": published, "niche": niche, "stage": str(raw.get("stage", "unknown"))}
 
 
 class IngestionPipeline:
@@ -104,6 +129,14 @@ class IngestionPipeline:
         started = datetime.now(timezone.utc)
         input_rows: list[dict[str, Any]] = []
         dropped = 0
+        dropped_by_reason: dict[str, int] = defaultdict(int)
+
+        def drop(reason: str, card_id: str | None = None) -> None:
+            nonlocal dropped
+            dropped += 1
+            dropped_by_reason[reason] += 1
+            LOGGER.info("ingestion_drop source=%s reason=%s card_id=%s", source, reason, card_id or "unknown")
+
         with Path(path).open(encoding="utf-8") as stream:
             for line_number, line in enumerate(stream, start=1):
                 try:
@@ -113,19 +146,39 @@ class IngestionPipeline:
                     LOGGER.warning("ingestion_skip path=%s line=%d error=%s", path, line_number, type(exc).__name__)
                     row = None
                 if row is None:
-                    dropped += 1
+                    drop("invalid_or_empty_record")
                 else:
                     input_rows.append(row)
 
         pending: list[dict[str, Any]] = []
         seen_names: set[str] = set()
         seen_urls: set[str] = set()
+        seen_ids: set[str] = set()
         with Session(self.engine) as db:
             for row in input_rows:
+                card_id = row["id"]
+                if card_id in seen_ids:
+                    drop("card_id_duplicate_in_batch", card_id)
+                    continue
+                seen_ids.add(card_id)
+
+                exists_id = db.scalar(select(Card.id).where(Card.id == card_id))
+                if exists_id:
+                    drop("card_id_exists", card_id)
+                    continue
                 exists_url = db.scalar(select(CardSource.id).where(CardSource.platform == source, CardSource.url == row["url"]))
+                if exists_url:
+                    drop("source_url_exists", card_id)
+                    continue
                 exists_name = db.scalar(select(Card.id).where(Card.normalized_name == row["normalized_name"]))
-                if exists_url or exists_name or row["url"] in seen_urls or row["normalized_name"] in seen_names:
-                    dropped += 1
+                if exists_name:
+                    drop("normalized_name_exists", card_id)
+                    continue
+                if row["url"] in seen_urls:
+                    drop("source_url_duplicate_in_batch", card_id)
+                    continue
+                if row["normalized_name"] in seen_names:
+                    drop("normalized_name_duplicate_in_batch", card_id)
                     continue
                 seen_urls.add(row["url"])
                 seen_names.add(row["normalized_name"])
@@ -133,7 +186,7 @@ class IngestionPipeline:
                 if row["chunks"]:
                     pending.append(row)
                 else:
-                    dropped += 1
+                    drop("empty_chunks", card_id)
 
         parts = [part for row in pending for part in row["chunks"]]
         vectors = self._embed(parts) if parts else []
@@ -143,19 +196,28 @@ class IngestionPipeline:
                 self.vector_store.upsert(f"{row['id']}#c{index}", part, vectors[vector_index])
                 vector_index += 1
 
-        added = len(pending)
+        inserted_rows: list[dict[str, Any]] = []
         with Session(self.engine) as db:
             for row in pending:
-                db.add(Card(id=row["id"], name=row["name"], normalized_name=row["normalized_name"],
-                            one_liner=row["one_liner"], full_text=row["full_text"], published_at=row["published_at"],
-                            niche=row.get("niche")))
-                db.add(CardSource(id=f"src_{hashlib.sha256((source + row['url']).encode()).hexdigest()[:24]}",
+                values = {
+                    "id": row["id"], "name": row["name"], "normalized_name": row["normalized_name"],
+                    "one_liner": row["one_liner"], "full_text": row["full_text"],
+                    "published_at": row["published_at"], "niche": row.get("niche"), "stage": row["stage"],
+                }
+                if not _insert_card_do_nothing(db, values):
+                    drop("card_id_conflict_at_insert", row["id"])
+                    continue
+
+                inserted_rows.append(row)
+                db.add(CardSource(id=_card_source_id(source, row["url"]),
                                   card_id=row["id"], platform=source, url=row["url"], fetched_at=row["fetched_at"]))
                 for index, part in enumerate(row["chunks"], start=1):
                     db.add(CardChunk(id=f"{row['id']}#c{index}", card_id=row["id"], chunk_no=index, text=part,
                                      source=source, url=row["url"], published_at=row["published_at"]))
             db.add(IngestionRun(run_id=f"ing_{hashlib.sha256((str(path)+started.isoformat()).encode()).hexdigest()[:24]}",
-                                source=source, added=added, dropped=dropped, started_at=started,
+                                source=source, added=len(inserted_rows), dropped=dropped, started_at=started,
                                 finished_at=datetime.now(timezone.utc)))
             db.commit()
-        return {"added": added, "dropped": dropped}
+        if dropped_by_reason:
+            LOGGER.info("ingestion_drop_summary source=%s counts=%s", source, dict(sorted(dropped_by_reason.items())))
+        return {"added": len(inserted_rows), "dropped": dropped}

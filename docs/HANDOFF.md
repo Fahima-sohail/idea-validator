@@ -1,6 +1,6 @@
 # Handoff to Person 2
 
-Initial audit recorded 2026-12-03 on `chore/handoff`; follow-ups are on `feat/verdict`, `feat/tools`, `feat/scouts`, `feat/profile`, and the current `feat/kb` work. Source evidence is the local repository, full/targeted tests, the recorded Docker Compose smoke run below, live service probes, and isolated Postgres/Redis integration tests. The stack is not an end-to-end working product.
+Initial audit recorded 2026-12-03 on `chore/handoff`; follow-ups are on `feat/verdict`, `feat/tools`, `feat/scouts`, `feat/profile`, `feat/kb`, and current `feat/analyst` work. Source evidence is the local repository, full/targeted tests, the recorded Docker Compose smoke run below, live service probes, and isolated Postgres/Redis integration tests. The stack is not an end-to-end working product.
 
 ## What works
 
@@ -11,12 +11,14 @@ Initial audit recorded 2026-12-03 on `chore/handoff`; follow-ups are on `feat/ve
 - M5 on `feat/tools` now mediates API fetches through an exact host allow-list, robots check, per-domain rate window, disk cache, page budget and sanitizer. Its 12 local mock-server tests pass. Rebuilt image `tools-local` returned `/health` 200, `/ready` 200, rejected a non-allow-listed domain with HTTP 403, and exposed all three counters at `/metrics`.
 - M4 on `feat/scouts` provides an on-demand CLI for HN, public GitHub repository search, and Product Hunt. It calls only M5 `/fetch`, writes public-only JSONL, and has fixture tests for each source, empty results, malformed items, and retries. Live counts and failures are recorded in `docs/scouts.md`: 10 GitHub rows; HN denied by robots; Product Hunt returned 401 pending `PRODUCTHUNT_TOKEN`. No Kubernetes CronJob was created.
 - M6/M6i code on `feat/kb` provides Postgres tables/migration, repeatable JSONL ingestion, SQLite-Vec persisted vectors, FTS5 keyword search, reciprocal-rank reranking, source/date/niche filters and fixture coverage. `tests/test_kb.py` passes 5 tests. Real model execution is blocked because the BGE download failed DNS resolution to `huggingface.co`; only 10 raw GitHub rows exist, so the 1,500-card/3-source goal is unmet and no DB count is reported.
+- M7 code on `feat/analyst` groups source-provided niche labels, persists monthly stats, computes configured trend/gap indicators and reports missing-date coverage. Fixture tests cover rising/flat/saturated, gap criteria and date coverage; real top niches/gaps cannot be listed without real M6 cards.
 - The current M6 fixture run is `5 passed in 5.74s`. The full suite did not complete here: it hung in the existing async critic route test because Windows `asyncio` could not create its local socketpair in this restricted environment; the timeout stack was captured from `socket.accept()` in `_fallback_socketpair`.
-- M8, M9, hosted M10 interface, M12 and M13 core code are present. The full repository suite passed after the M5 retry-header addition: `python -m pytest -q` → `61 passed in 30.90s`.
+- M8, M9, hosted M10 interface, M12 and M13 core code are present in the main baseline. The full repository suite passed after the M5 retry-header addition: `python -m pytest -q` → `61 passed in 30.90s`.
 - After the M4 implementation, `python -m pytest -q` passed with `69 passed in 15.77s`; this is the latest full-suite result on `feat/scouts`.
 - After M2 and Gateway integration, `python -m pytest -q` passed with `69 passed, 3 skipped in 19.08s`. The three skips are the DB-dependent M2 tests, which passed separately against isolated Compose services (`3 passed in 2.91s`).
 - M2's targeted integration suite passed against isolated Compose services: `3 passed in 2.91s`; its container built and `/ready` passed. A live Gateway→M2 signup/login/profile read-write flow returned HTTP 201/200/200.
 - Docker Compose has Postgres, Redis and the 14 application service names. At the recorded smoke run, six services were still STUBs; the current branch has M5 and M11 implementations but still cannot complete a real verdict.
+- The combined M6+M7 fixture command `python -m pytest tests/test_analyst.py tests/test_kb.py -q` passed with **8 passed in 7.35s**; this is fixture-only and not a real data report.
 - Dataset scaffolds are on separate branch `feat/datasets` at `16cb68a`; they contain no real-card examples, ideas or queries pending sufficient M6 data.
 
 ## How to run
@@ -51,7 +53,7 @@ UI: `http://localhost:8080`; gateway: `http://localhost:8000`. Run the Python te
 | scouts (M4) | `scouts:8000` | implemented on `feat/scouts`; scheduled CronJob remains Person 2 |
 | tools (M5) | `tools:8000` | implemented on `feat/tools`; container health/ready verified |
 | kb (M6) | `kb:8000` | implementation on `feat/kb`; real readiness/search needs BGE weights |
-| analyst (M7) | `analyst:8000` | STUB |
+| analyst (M7) | `analyst:8000` | implementation on `feat/analyst`; real reports need M6 cards |
 | ideation (M8) | `ideation:8000` | implemented, integration gaps |
 | validators (M9) | `validators:8000` | implemented, depends on unavailable KB/scorer paths |
 | scorer (M10 interface) | `scorer:8000` | hosted interface implemented; local model STUB |
@@ -118,7 +120,7 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 
 ## Stubs
 
-- M6 code is on `feat/kb`; real ingestion/search remains STUB until model weights are available, and the 1,500-card target is unmet. M7 Analyst remains a container STUB.
+- M6 code is on `feat/kb`; real ingestion/search remains blocked until model weights are available, and the 1,500-card target is unmet. M7 code is on `feat/analyst`; real reports need actual M6 cards.
 - M10 local fine-tuned model serving: Person 2 STUB. Hosted scoring interface is implemented.
 - M10t fine-tuning dataset/training/comparison: only draft scaffolds and a manual reviewer are present on `feat/datasets`; no examples, labels, training or comparison results.
 - M13 dashboard, evaluation harness and drift reports: not started (Person 2). M13 core is present, but caps are unset.
@@ -140,7 +142,7 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 1. Merge M2 and agree its trace-index migration with M13; wire M2 repositories for M12 approvals and M3 version-2 snapshots. Connect M3 verdict and M6 retrieval paths to the versioned Redis cache.
 2. Merge M11, M5, M4, M2, then M6 in the stacked branch order (`feat/verdict` → `feat/tools` → `feat/scouts` → `feat/profile` → `feat/kb`). Supply a valid `PRODUCTHUNT_TOKEN`; collect through official/robots-permitted endpoints. Download the approved BGE model on a network-enabled machine. Then query real card counts and continue collection toward 1,500 across 3 sources before producing any model/evaluation examples.
 3. Have M9/M6 provide grounded estimated build hours and duplicate assessments to M11; configure explicit, team-approved positive M13 budget caps.
-4. Implement M7 and integrate M8/M9 evidence and endpoint contracts; rerun Validate and Discover workflows with real cards.
+4. Review/merge M7, then wire M8/M9 to real niche, gap and trend responses; rerun Validate and Discover workflows with real cards.
 5. Build M10 local serving and M10t fine-tuning using reviewed real-card examples, then compare hosted/base/fine-tuned outputs and report confusion matrices.
 6. Finish M13 dashboard/evaluation/drift work and M14 GitHub Actions, Jenkins, Kubernetes deployment, NetworkPolicy, rollout/rollback and proof screenshots.
 
@@ -184,7 +186,7 @@ The P1-8 through P1-13 items below are copied from `docs/OPEN_QUESTIONS.md` on t
 
 - **Guide §2.1 and Project §3.1:** Added `IdeaCard.gap_evidence_ids` so an M8 idea preserves its required gap citations through M3; not present in the Guide card JSON.
 - **Guide §2.3 and §7:** Added `TraceRecord.prompt_versions` so the prompt registry versions used by M8/M3 remain attached to every run trace.
-- **Project §3.1 and Guide §3:** M8 assumes M7 GET `/niches`, `/trends`, `/gaps` and M6 POST `/search` with a `query`; the guides do not state the M7 endpoint envelopes, so verify after merging M6/M7.
+- **Project §3.1 and Guide §3:** M8 assumes M7 GET `/niches`, `/trends`, `/gaps` and M6 POST `/search` with a `query`. M7 response envelopes are documented in `docs/api/m7.md`; verify the existing M8 adapter against them after merging.
 - **Project §3.1:** The configured round cap defaults to 3 (the spec maximum); the config may lower, but not exceed, that maximum.
 - **Guide §3 (M3):** Added `starting_step_id` and `parent_step` to Validate requests so M8 and M3 can append to one M13 run trace without colliding on step IDs.
 
@@ -199,7 +201,7 @@ The P1-8 through P1-13 items below are copied from `docs/OPEN_QUESTIONS.md` on t
 
 ### P1-13 Containers and smoke test
 
-- **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at the original containerization time. M2, M4, M5, and M11 have since been added on feature branches; M6 and M7 remain Compose STUBs. Merge the implemented branches and rebuild before accepting readiness or a Validate run.
+- **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at the original containerization time. M2, M4, M5, M6, M7 and M11 code are now on feature branches. Merge and rebuild before accepting readiness or a Validate run; M6/M7 still need real data and model readiness.
 - **Guide §7:** M13's config has no numeric budget limits because the spec gives none. Its `/ready` remains unavailable until the team selects positive limits; no values were invented for Compose.
 - **Guide §4.4:** Docker build context is the repository root so service images can copy shared schemas and code. Root `.dockerignore` is the active ignore file for Compose builds; each service also has `.dockerignore` for direct service-context builds.
 - **Guide §4.3:** Compose contains PostgreSQL and Redis plus all 14 app service names; M2 uses both stores, but M1's rate limiter and M3/M6 cache consumers remain process-local/unwired.
@@ -223,6 +225,11 @@ The P1-8 through P1-13 items below are copied from `docs/OPEN_QUESTIONS.md` on t
 - **Project §4 and Guide §§2–3:** `feat/kb` adds M6/M6i code and fixture tests. Applying the migration and running real ingestion still require reachable Postgres and BGE model weights.
 - **Project §4 (M6i):** Current raw collection has 10 GitHub records only; the 1,500-card/3-source target remains unmet. HN is denied by M5 robots checks and Product Hunt returned 401. Supply a valid `PRODUCTHUNT_TOKEN`; do not bypass robots for HN.
 - **Guide §3:** M6's added search contract fields and vector/ranking choices are recorded in `docs/api/m6.md` and `docs/decisions/001-kb-stack.md`.
+
+### P1-7 Niche and Trend Analyst
+
+- **Project §4 (M7), Guide §3:** `feat/analyst` exposes the new M7 JSON envelopes; see `docs/api/m7.md`. Niche labels are source-provided; trend and gap definitions are documented as project choices in `docs/decisions/003-analyst-rules.md` and `config/analyst.yaml`.
+- **Project §4 (M7):** Fixture tests pass, but the requested real top 10 niches, five gaps and missing-date share cannot be reported until real M6 cards exist.
 
 ### P1-5 Profile and Cache
 
