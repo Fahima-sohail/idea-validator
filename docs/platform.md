@@ -75,7 +75,7 @@ scripts/k8s_smoke_test.sh
 kubectl port-forward -n idea-validator service/agentops 18013:8000
 ```
 
-While port-forward is running, open `http://127.0.0.1:18013/dashboard`. The page reports only metrics available from actual M13 traces. Evaluation and drift reporting are explicitly marked `STUB:` until real evaluation labels and a baseline exist (Project §4 M13; Guide §§7, 10).
+While port-forward is running, open `http://127.0.0.1:18013/dashboard`. The page reports actual M13 trace metrics plus a provisional scorer/retrieval comparison from the current 264-row DRAFT checkpoint and 10-card KB. These diagnostics are not human-label accuracy or representative-corpus quality. Drift alerting is pending a project-approved baseline, comparison window and threshold (Project §4 M13; Guide §§7, 10).
 
 Check that Calico enforces egress policy. The script verifies DNS, blocked public egress from a temporary non-M5 pod, and public URL access from M5. The M5 check needs a running, functional Tools implementation and outbound connectivity (Guide §9.3):
 
@@ -92,14 +92,14 @@ kubectl rollout status deployment/gateway -n idea-validator
 
 ## 5. CI and Jenkins setup
 
-`.github/workflows/pr-checks.yml` runs the test suite, scoped lint/type checks, Kustomize rendering, and a 14-image build/critical-vulnerability scan. Retrieval evaluation currently emits a visible STUB notice because M6 cards and a reviewed retrieval baseline are not present. GitHub Actions references use release tags; pin them to reviewed commit SHAs before enabling mandatory protected-branch checks (GitHub workflow dependency lockfile guidance).
+`.github/workflows/pr-checks.yml` runs the test suite, scoped lint/type checks, Kustomize rendering, and a 14-image build/critical-vulnerability scan. Its retrieval quality gate still emits a visible STUB notice because CI does not run the local provisional 20-query report and the 10-card corpus is not representative. GitHub Actions references use release tags; pin them to reviewed commit SHAs before enabling mandatory protected-branch checks (GitHub workflow dependency lockfile guidance).
 
 `Jenkinsfile` is intended for a Jenkins multibranch pipeline with SCM polling and a nightly trigger (Guide §8.2). The agent needs Docker, `kubectl`, and Python 3.12+. Configure Jenkins credentials:
 
 - `ghcr-credentials`: GHCR username and a token with package write access.
 - `kubeconfig-test-cluster`: a Jenkins secret file containing the test-cluster kubeconfig.
 
-The Jenkins pipeline verifies every run; on `main` it builds and publishes images, deploys, runs smoke and NetworkPolicy checks. Nightly evaluation intentionally exits with a STUB error until the real evaluation dataset and scoring contract are available. On a local laptop Jenkins cannot receive a repository webhook unless it is exposed; polling is configured as the Guide's fallback.
+The Jenkins pipeline verifies every run; on `main` it builds and publishes images, deploys, runs smoke and NetworkPolicy checks. Nightly evaluation intentionally exits with a STUB error until human-checked labels and an agreed evaluation/drift contract are available. On a local laptop Jenkins cannot receive a repository webhook unless it is exposed; polling is configured as the Guide's fallback.
 
 ## Known setup limits
 

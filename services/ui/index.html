@@ -1,23 +1,119 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Idea Validator</title>
   <style>
-    :root{font:16px/1.5 system-ui,sans-serif;color:#192a3a;background:#f4f7fa}body{max-width:1050px;margin:2rem auto;padding:0 1rem}header,section{background:white;border:1px solid #d8e1e8;border-radius:12px;padding:1rem 1.2rem;margin:1rem 0}h1,h2{margin-top:0}input,textarea,select,button{font:inherit;padding:.55rem;border:1px solid #aebdca;border-radius:6px}input,textarea{width:min(100%,650px);display:block;margin:.3rem 0 .8rem}button{cursor:pointer;background:#174e73;color:white;margin:.2rem}.muted{color:#536474}.error{color:#9b2020;white-space:pre-wrap}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem}.card{border-left:4px solid #4482a6;padding:.7rem;background:#f5f9fb;margin:.7rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5f6;padding:.7rem;border-radius:6px}label{display:block;font-weight:600}#auth{display:flex;gap:2rem;flex-wrap:wrap}#auth form{min-width:260px}#live{max-height:220px;overflow:auto}
+    :root{font:16px/1.5 system-ui,sans-serif;color:#192a3a;background:#f4f7fa}*{box-sizing:border-box}body{max-width:1180px;margin:2rem auto;padding:0 1rem}header,.panel{background:#fff;border:1px solid #d8e1e8;border-radius:12px;padding:1rem 1.2rem;margin:1rem 0}h1,h2{margin-top:0}input,textarea,select,button{font:inherit;padding:.55rem;border:1px solid #aebdca;border-radius:6px}input,textarea{width:min(100%,650px);display:block;margin:.3rem 0 .8rem}button{cursor:pointer;background:#174e73;color:white;margin:.2rem}button:hover,.nav a:hover{filter:brightness(.92)}a{color:#174e73}.muted{color:#536474}.error{color:#9b2020;white-space:pre-wrap}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem}.card{border-left:4px solid #4482a6;padding:.7rem;background:#f5f9fb;margin:.7rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5f6;padding:.7rem;border-radius:6px}label{display:block;font-weight:600}#auth-screen{max-width:900px;margin:3rem auto}#auth-screen header{text-align:center}#auth-forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1rem}.auth-form{background:white;border:1px solid #d8e1e8;border-radius:12px;padding:1.2rem}.auth-form input{width:100%}.nav{display:flex;flex-wrap:wrap;gap:.4rem;background:#fff;border:1px solid #d8e1e8;border-radius:12px;padding:.6rem}.nav a{display:inline-block;padding:.5rem .75rem;border-radius:7px;text-decoration:none;font-weight:650}.nav a[aria-current="page"]{background:#174e73;color:white}.page-title{margin:1.2rem 0 .3rem}#live{max-height:220px;overflow:auto}#message{min-height:1.5em;padding:.5rem .7rem;border-radius:6px;font-weight:600}#message:not(:empty){background:#edf4f8;margin-top:.5rem}#message.error{background:#fff0f0;color:#9b2020}#notice{margin:.4rem 0}.logout{margin-left:auto}@media(max-width:600px){body{margin:1rem auto}.nav a{padding:.4rem .55rem}}
   </style>
 </head>
 <body>
-<header><h1>Idea Validator</h1><p class="muted">Explore ideas, validate evidence, and inspect the verdict returned by the workflow.</p><p id="notice" role="status" class="muted">Loading runtime configuration…</p></header>
-<section id="auth"><form id="register"><h2>Sign up</h2><label>Email<input name="email" type="email" required></label><label>Password (10+ characters)<input name="password" type="password" minlength="10" required></label><button>Create account</button></form><form id="login"><h2>Log in</h2><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" required></label><button>Log in</button></form><button id="logout" type="button">Log out</button></section>
-<main>
-<section><h2>Profile</h2><form id="profile"><div class="grid"><label>Skills (comma separated)<input name="skills"></label><label>Hours per week<input name="hours_per_week" type="number" min="0" value="10"></label><label>Weeks available<input name="weeks_available" type="number" min="0" value="8"></label><label>Team size<input name="team_size" type="number" min="1" value="1"></label><label>Compute<input name="compute" value="laptop"></label><label>Goal<select name="goal"><option>course_project</option><option>portfolio</option><option>startup</option></select></label><label>Interests (comma separated)<input name="interests"></label></div><button>Save profile</button><button id="load-profile" type="button">Load profile</button></form></section>
-<section><h2>Discover</h2><form id="discover"><label>Niche wish<input name="niche_wish" placeholder="optional niche or general" value="general"></label><button>Find ideas</button></form><div id="discover-results"></div></section>
-<section><h2>Validate an idea</h2><form id="validate"><label>Name<input name="name" required></label><label>Problem<textarea name="problem" required></textarea></label><label>Summary<textarea name="summary"></textarea></label><label>Customer<input name="customer"></label><label>Niche tags<input name="niche_tags"></label><button>Validate</button></form><div id="clarification"></div><div id="verdict"></div><div id="whatif-suggestions"></div></section>
-<section><h2>Live agent view</h2><p id="agent-status">No active run</p><div id="live" aria-live="polite"></div><div id="approval"></div></section>
-<section><h2>Challenge a claim</h2><label>Claim<input id="claim"></label><label>Evidence id<input id="evidence-id"></label><label>Quoted text<textarea id="quote"></textarea></label><button id="challenge">Challenge</button><div id="challenge-result"></div></section>
-<section><h2>History and compare</h2><button id="history">Refresh history</button><label>Idea id A<input id="compare-a"></label><label>Idea id B<input id="compare-b"></label><button id="compare">Compare</button><div id="history-results"></div><div id="compare-result"></div></section>
-<section id="insufficient" hidden><h2>Insufficient evidence</h2><p id="missing"></p></section>
-</main><div id="message" role="alert"></div>
-<script src="/app.js" defer></script>
-</body></html>
+  <div id="auth-screen">
+    <header>
+      <h1>Idea Validator</h1>
+      <p class="muted">Sign in or create an account to continue.</p>
+      <p id="auth-notice" role="status" class="muted">Loading connection…</p>
+      <div id="auth-message" role="status" aria-live="polite" aria-atomic="true"></div>
+    </header>
+    <div id="auth-forms">
+      <form id="register" class="auth-form">
+        <h2>Sign up</h2>
+        <label>Email<input name="email" type="email" autocomplete="email" required></label>
+        <label>Password (10+ characters)<input name="password" type="password" autocomplete="new-password" minlength="10" required></label>
+        <button>Create account</button>
+      </form>
+      <form id="login" class="auth-form">
+        <h2>Log in</h2>
+        <label>Email<input name="email" type="email" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Log in</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-shell" hidden>
+    <header>
+      <h1>Idea Validator</h1>
+      <p class="muted">Explore ideas, validate evidence, and inspect workflow verdicts.</p>
+      <p id="notice" role="status" class="muted"></p>
+      <div id="message" role="status" aria-live="polite" aria-atomic="true"></div>
+    </header>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#/account" data-route="account">Account</a>
+      <a href="#/discover" data-route="discover">Discover</a>
+      <a href="#/validate" data-route="validate">Validate</a>
+      <a href="#/verdict" data-route="verdict">Verdict</a>
+      <a href="#/agents" data-route="agents">Agent activity</a>
+      <a href="#/challenge" data-route="challenge">Challenge</a>
+      <a href="#/history" data-route="history">History</a>
+      <button id="logout" class="logout" type="button">Log out</button>
+    </nav>
+
+    <main>
+      <section class="panel page" data-page="account" hidden>
+        <h2 class="page-title">Account profile</h2>
+        <form id="profile">
+          <div class="grid">
+            <label>Skills (comma separated)<input name="skills"></label>
+            <label>Hours per week<input name="hours_per_week" type="number" min="0" value="10"></label>
+            <label>Weeks available<input name="weeks_available" type="number" min="0" value="8"></label>
+            <label>Team size<input name="team_size" type="number" min="1" value="1"></label>
+            <label>Compute<input name="compute" value="laptop"></label>
+            <label>Goal<select name="goal"><option>course_project</option><option>portfolio</option><option>startup</option></select></label>
+            <label>Interests (comma separated)<input name="interests"></label>
+          </div>
+          <button>Save profile</button>
+          <button id="load-profile" type="button">Load profile</button>
+        </form>
+      </section>
+
+      <section class="panel page" data-page="discover" hidden>
+        <h2 class="page-title">Discover ideas</h2>
+        <p class="muted">Discover uses indexed evidence. Partner checkpoint excerpts are shown with their original evidence IDs; original source URLs were not included in that checkpoint.</p>
+        <form id="discover"><label>Niche wish<input name="niche_wish" placeholder="optional niche or general" value="general"></label><button>Find ideas</button></form>
+        <div id="discover-results"></div>
+        <div id="retrieved-panel" hidden><h3>Retrieved evidence</h3><div id="retrieved-results"></div><p id="retrieved-limits" class="muted" hidden>Partner checkpoint excerpts are exact text from the training data, but the original URLs were not included. This is not the full source corpus.</p></div>
+      </section>
+
+      <section class="panel page" data-page="validate" hidden>
+        <h2 class="page-title">Validate an idea</h2>
+        <form id="validate">
+          <label>Name<input name="name" required></label>
+          <label>Problem<textarea name="problem" required></textarea></label>
+          <label>Summary<textarea name="summary"></textarea></label>
+          <label>Customer<input name="customer"></label>
+          <label>Niche tags<input name="niche_tags"></label>
+          <button>Validate</button>
+        </form>
+      </section>
+
+      <section class="panel page" data-page="verdict" hidden>
+        <h2 class="page-title">Verdict</h2>
+        <p id="verdict-empty" class="muted">Submit an idea from Validate to see its verdict here.</p>
+        <div id="clarification"></div><div id="verdict"></div><div id="whatif-suggestions"></div>
+        <div id="insufficient" hidden><h3>Insufficient evidence</h3><p id="missing"></p></div>
+      </section>
+
+      <section class="panel page" data-page="agents" hidden>
+        <h2 class="page-title">Live agent activity</h2>
+        <p id="agent-status">No active run</p><div id="live" aria-live="polite"></div><div id="approval"></div>
+      </section>
+
+      <section class="panel page" data-page="challenge" hidden>
+        <h2 class="page-title">Challenge a claim</h2>
+        <label>Claim<input id="claim"></label><label>Evidence id<input id="evidence-id"></label><label>Quoted text<textarea id="quote"></textarea></label>
+        <button id="challenge" type="button">Challenge</button><div id="challenge-result"></div>
+      </section>
+
+      <section class="panel page" data-page="history" hidden>
+        <h2 class="page-title">History and compare</h2>
+        <button id="history" type="button">Refresh history</button><div id="history-results"></div>
+        <h3>Compare ideas</h3><label>Idea id A<input id="compare-a"></label><label>Idea id B<input id="compare-b"></label>
+        <button id="compare" type="button">Compare</button><div id="compare-result"></div>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

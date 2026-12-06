@@ -53,6 +53,9 @@ def verdict(request: VerdictRequest) -> dict[str, Any]:
         result = evaluate_request(request)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if any(item.get("abstained") is True for item in request.model_dump(mode="json").get("scores", [])):
+        result["what_would_make_go"] = []
+        return result
     result["what_would_make_go"] = [
         proposal for proposal in [what_would_make_go(
             [item.model_dump(mode="json") for item in request.scores],

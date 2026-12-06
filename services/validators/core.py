@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable
@@ -74,7 +75,8 @@ async def group_scores(
         return [abstention(dimension, "Scorer service is not configured.") for dimension in dimensions]
     async def call(dimension: str) -> dict[str, Any]:
         try:
-            return await asyncio.wait_for(scorer(dimension, evidence, features), timeout=35)
+            timeout = float(os.environ.get("VALIDATORS_SCORER_TIMEOUT_SECONDS", "210"))
+            return await asyncio.wait_for(scorer(dimension, evidence, features), timeout=timeout)
         except (asyncio.TimeoutError, TimeoutError):
             return timeout_abstention(dimension)
         except Exception as exc:  # guarded boundary; details are not exposed to callers
@@ -83,7 +85,12 @@ async def group_scores(
 
 
 def abstention(dimension: str, reason: str) -> dict[str, Any]:
-    return {"abstained": True, "dimension": dimension, "reason": reason}
+    return {
+        "abstained": True,
+        "dimension": dimension,
+        "reason": reason,
+        "rubric_version": f"{dimension}@v1",
+    }
 
 
 def timeout_abstention(dimension: str) -> dict[str, Any]:

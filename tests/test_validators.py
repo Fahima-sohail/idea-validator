@@ -1,12 +1,23 @@
 import asyncio
 
 from services.validators.core import FEATURES, empty_source_abstention, timeout_abstention
+from libs.schemas import ValidationResponse
 
 
 def test_timeout_is_reported_as_abstention():
     result = timeout_abstention("demand_pain")
     assert result["abstained"] is True
     assert "timeout" in result["reason"].lower()
+    assert result["rubric_version"] == "demand_pain@v1"
+
+
+def test_validation_response_accepts_service_failure_abstentions():
+    response = ValidationResponse.model_validate({
+        "scores": [empty_source_abstention("demand_pain")],
+        "evidence": [],
+        "features": {},
+    })
+    assert response.scores[0].rubric_version == "demand_pain@v1"
 
 
 def test_features_derive_from_supplied_evidence():

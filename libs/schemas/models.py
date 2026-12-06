@@ -141,8 +141,16 @@ class DimensionScore(ContractModel):
     model: str
 
 
+class ScoreAbstention(ContractModel):
+    # Guide §3 requires unsupported score dimensions to abstain instead of inventing scores.
+    abstained: Literal[True] = True
+    dimension: str
+    reason: str
+    rubric_version: str
+
+
 class VerdictRequest(ContractModel):
-    scores: list[DimensionScore]
+    scores: list[DimensionScore | ScoreAbstention]
     profile: StudentProfile
     config: dict[str, Any] = Field(default_factory=dict)
     # ADDED: Project §5.2 gates need counts/assessments not carried by the Guide's six scores.
@@ -169,7 +177,7 @@ class VerdictResponse(ContractModel):
     gate_details: dict[str, str]
     weights: dict[str, float]
     thresholds: dict[str, float]
-    scores: list[DimensionScore]
+    scores: list[DimensionScore | ScoreAbstention]
     weakest_dimension: str | None
     what_would_make_go: list[dict[str, Any]]
     sensitivity: dict[str, Any]
@@ -192,6 +200,8 @@ class FetchRequest(ContractModel):
     method: Literal["GET", "POST"] = "GET"
     # ADDED: Product Hunt's documented official API is GraphQL POST; body carries its query.
     body: dict[str, Any] | None = None
+    # ADDED: model API requests need longer than the default source-fetch timeout.
+    timeout_seconds: float | None = Field(default=None, ge=1, le=300)
 
 
 class FetchResponse(ContractModel):
@@ -203,14 +213,6 @@ class FetchResponse(ContractModel):
     fetched_at: str
     cache_hit: bool
     removed: dict[str, int]
-
-
-class ScoreAbstention(ContractModel):
-    # ADDED: The Guide specifies abstention behavior but no JSON response shape.
-    abstained: Literal[True] = True
-    dimension: str
-    reason: str
-    rubric_version: str
 
 
 class ScoreRequest(ContractModel):
@@ -252,6 +254,8 @@ class ValidationRequest(ContractModel):
     profile: StudentProfile
     # ADDED: M3 retrieves evidence in its own workflow step before calling M9.
     evidence: list[EvidenceItem] | None = None
+    # ADDED: lets M9 charge hosted scorer fallback calls to the parent M3 run.
+    run_id: str | None = None
 
 
 class ValidationResponse(ContractModel):
@@ -259,6 +263,8 @@ class ValidationResponse(ContractModel):
     scores: list[DimensionScore | ScoreAbstention]
     evidence: list[EvidenceItem]
     features: dict[str, Any]
+    # ADDED: disclose when local scoring fell back to a hosted provider.
+    fallbacks: list[dict[str, str]] = Field(default_factory=list)
 
 
 class CriticInputRequest(ContractModel):
@@ -405,5 +411,8 @@ class DiscoverResponse(ContractModel):
     defeated: list[str] = Field(default_factory=list)
     rejected_ideas: int = Field(default=0, ge=0)
     validations: list[dict[str, Any]] = Field(default_factory=list)
+    # ADDED: retain the exact M6 evidence fetched for Discover so the UI can show
+    # retrieved partner data even when M8 proposes no new ideas.
+    retrieved_evidence: list[EvidenceItem] = Field(default_factory=list)
     question: str | None = None
     error: str | None = None

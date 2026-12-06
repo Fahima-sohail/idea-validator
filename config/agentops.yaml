@@ -1,7 +1,7 @@
-# Guide §7 requires these caps but does not prescribe values. Set positive limits
-# for the project before AgenticOps reports ready.
+# Guide §7 requires these caps but does not prescribe values. These temporary
+# local-cluster caps unblock readiness; the team must approve project values.
 budgets:
-  tokens: null
-  pages: null
-  steps: null
-  cost_usd: null
+  tokens: 20000
+  pages: 25
+  steps: 50
+  cost_usd: 1.0

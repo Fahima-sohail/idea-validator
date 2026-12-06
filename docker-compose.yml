@@ -30,6 +30,8 @@ services:
       GATEWAY_DB_PATH: /app/data/gateway.sqlite3
       JWT_SECRET: ${JWT_SECRET:-}
       GATEWAY_RATE_LIMIT_PER_MINUTE: ${GATEWAY_RATE_LIMIT_PER_MINUTE:-60}
+      GATEWAY_CORS_ORIGINS: ${GATEWAY_CORS_ORIGINS:-http://localhost:18080,http://127.0.0.1:18080}
+      GATEWAY_VALIDATE_TIMEOUT_SECONDS: ${GATEWAY_VALIDATE_TIMEOUT_SECONDS:-270}
       PUBLIC_API_BASE_URL: ${PUBLIC_API_BASE_URL:-http://localhost:8000}
       IDEATION_BASE_URL: http://ideation:8000
       ORCHESTRATOR_BASE_URL: http://orchestrator:8000
@@ -37,7 +39,7 @@ services:
       CRITIC_BASE_URL: http://critic:8000
       VERDICT_BASE_URL: http://verdict:8000
       PROFILE_BASE_URL: http://profile:8000
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
     volumes: ["gateway-data-v2:/app/data"]
     depends_on:
       profile: { condition: service_healthy }
@@ -45,7 +47,7 @@ services:
     image: idea-validator/ui:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/ui/Dockerfile }
     environment: { PUBLIC_API_BASE_URL: "${PUBLIC_API_BASE_URL:-http://localhost:8000}" }
-    ports: ["8080:8000"]
+    ports: ["18080:8000"]
   profile:
     image: idea-validator/profile:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/profile/Dockerfile }
@@ -70,6 +72,11 @@ services:
       VERDICT_BASE_URL: http://verdict:8000
       CRITIC_BASE_URL: http://critic:8000
       AGENTOPS_BASE_URL: http://agentops:8000
+      ORCHESTRATOR_VALIDATE_TIMEOUT_SECONDS: ${ORCHESTRATOR_VALIDATE_TIMEOUT_SECONDS:-260}
+      LLM_BASE_URL: ${LLM_BASE_URL:-${SCORER_LLM_BASE_URL:-}}
+      LLM_MODEL: ${LLM_MODEL:-${SCORER_LLM_MODEL:-}}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-45}
+      M5_BASE_URL: http://tools:8000
       M8_BASE_URL: http://ideation:8000
   scouts:
     image: idea-validator/scouts:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
@@ -86,6 +93,8 @@ services:
       TOOL_CONFIG_PATH: /app/config/tools.yaml
       TOOL_CACHE_DIR: /app/cache
       PRODUCTHUNT_TOKEN: ${PRODUCTHUNT_TOKEN:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-${SCORER_LLM_BASE_URL:-}}
+      LLM_API_KEY: ${LLM_API_KEY:-${SCORER_LLM_API_KEY:-}}
     volumes: ["tools-cache-data:/app/cache"]
   kb:
     image: idea-validator/kb:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
@@ -113,11 +122,13 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
       SCOUTS_RAW_DIR: /app/data/raw
+      PARTNER_DRAFTS_PATH: /app/data/partner/draft.jsonl
       VECTOR_DB_PATH: /app/data/vector_store/kb.sqlite3
       EMBEDDING_MODEL: BAAI/bge-small-en-v1.5
       FASTEMBED_CACHE_PATH: /app/model-cache
     volumes:
       - ./data/raw:/app/data/raw:ro
+      - ./finetune/data/draft.jsonl:/app/data/partner/draft.jsonl:ro
       - kb-vector-data:/app/data/vector_store
       - ./.cache/fastembed:/app/model-cache
     depends_on:
@@ -140,8 +151,9 @@ services:
     build: { context: ., dockerfile: services/ideation/Dockerfile }
     environment:
       LLM_BASE_URL: ${LLM_BASE_URL:-}
-      LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-45}
+      M5_BASE_URL: http://tools:8000
       ANALYST_BASE_URL: http://analyst:8000
       KB_BASE_URL: http://kb:8000
       CRITIC_BASE_URL: http://critic:8000
@@ -150,15 +162,46 @@ services:
   validators:
     image: idea-validator/validators:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/validators/Dockerfile }
-    environment: { SCORER_BASE_URL: http://scorer:8000, KB_BASE_URL: http://kb:8000 }
+    environment:
+      SCORER_BASE_URL: http://scorer:8000
+      KB_BASE_URL: http://kb:8000
+      VALIDATORS_SCORER_TIMEOUT_SECONDS: ${VALIDATORS_SCORER_TIMEOUT_SECONDS:-210}
+      VALIDATORS_SCORER_HTTP_TIMEOUT_SECONDS: ${VALIDATORS_SCORER_HTTP_TIMEOUT_SECONDS:-200}
+      M5_BASE_URL: http://tools:8000
+      LLM_BASE_URL: ${LLM_BASE_URL:-${SCORER_LLM_BASE_URL:-}}
+      LLM_MODEL: ${LLM_MODEL:-${SCORER_LLM_MODEL:-}}
+      VALIDATORS_LOCAL_TIMEOUT_SECONDS: ${VALIDATORS_LOCAL_TIMEOUT_SECONDS:-60}
   scorer:
     image: idea-validator/scorer:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
-    build: { context: ., dockerfile: services/scorer/Dockerfile }
+    build:
+      context: .
+      dockerfile: ${SCORER_DOCKERFILE:-services/scorer/Dockerfile}
     environment:
       SCORER_BACKEND: ${SCORER_BACKEND:-hosted}
+      SCORER_MODEL_PATH: /model
+      SCORER_LOCAL_MODEL_NAME: ${SCORER_LOCAL_MODEL_NAME:-qwen2.5-1.5b-instruct-lora-264}
+      SCORER_JSON_SCHEMA: ${SCORER_JSON_SCHEMA:-false}
+      SCORER_MAX_NEW_TOKENS: ${SCORER_MAX_NEW_TOKENS:-128}
+      SCORER_MODEL_NAME: ${SCORER_MODEL_NAME:-}
+      SCORER_LLM_BASE_URL: ${SCORER_LLM_BASE_URL:-}
+      SCORER_LLM_API_KEY: ${SCORER_LLM_API_KEY:-local-only}
+      SCORER_LLM_MODEL: ${SCORER_LLM_MODEL:-}
+      SCORER_LLM_TIMEOUT_SECONDS: ${SCORER_LLM_TIMEOUT_SECONDS:-180}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
+    volumes:
+      - ${SCORER_MODEL_HOST_PATH:-./.cache/scorer-model}:/model:ro
+    ports: ["127.0.0.1:18001:8000"]
+    networks: [default, scorer-shared]
+  llama-scorer:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    profiles: [local-quantized-scorer]
+    command: ["-m", "/models/scorer-Q4_K_M.gguf", "--host", "0.0.0.0", "--port", "8080", "--ctx-size", "4096", "--parallel", "1", "--alias", "idea-validator-qwen-lora-264-q4_k_m"]
+    volumes:
+      - ${SCORER_GGUF_HOST_PATH:?Set SCORER_GGUF_HOST_PATH to the downloaded GGUF}:/models/scorer-Q4_K_M.gguf:ro
+    expose: ["8080"]
+    networks: [default, scorer-shared]
   verdict:
     image: idea-validator/verdict:${IMAGE_TAG:?Set IMAGE_TAG to the current commit SHA}
     build: { context: ., dockerfile: services/verdict/Dockerfile }
@@ -182,3 +225,7 @@ volumes:
   traces-data-v2:
   tools-cache-data:
   kb-vector-data:
+networks:
+  scorer-shared:
+    name: idea-validator-scorer
+    external: true

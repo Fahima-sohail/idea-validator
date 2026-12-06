@@ -1,0 +1,1340 @@
+{
+  "evaluation_status": "PROVISIONAL",
+  "dataset": "finetune/data/draft.jsonl",
+  "examples": 36,
+  "reference_labels": "Stored openai/gpt-oss-20b draft labels; not human ground truth",
+  "codex_labels": "AI-generated provisional judgments; not human ground truth",
+  "base_model_comparison": "NOT RUN: base model weights were not available in this run",
+  "hosted_reference_comparison": "Agreement with stored hosted-model labels, not accuracy",
+  "evaluated_at": "2026-12-06T07:03:28.463226+00:00",
+  "endpoint": "http://127.0.0.1:18001",
+  "metrics": {
+    "examples": 36,
+    "valid_response_rate": 1.0,
+    "scored_rate": 1.0,
+    "teacher_exact_agreement": 0.19444444444444445,
+    "teacher_mae": 2.0277777777777777,
+    "codex_overlap": 24,
+    "codex_exact_agreement": 0.125,
+    "mean_latency_ms": 23764.71,
+    "valid_evidence_id_rate": 1.0
+  },
+  "results": [
+    {
+      "idea_id": "card_02e5c153db941baf5eaccf53",
+      "dimension": "demand_pain",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "demand_pain",
+        "score": 2.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_02e5c153db941baf5eaccf53#c1"
+        ],
+        "features": {},
+        "reason": "The evidence only describes a list of dark color themes without any explicit mention of pain or issues in the VS Code ecosystem, which is consistent with a dimension score of 2 (limited signal). The confidence is high due to the strong correlation between the description and the dimension's definition.",
+        "rubric_version": "demand_pain@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 2.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 27807.75
+    },
+    {
+      "idea_id": "card_02e5c153db941baf5eaccf53",
+      "dimension": "competition",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "competition",
+        "score": 4.0,
+        "confidence": 0.85,
+        "evidence_ids": [
+          "card_02e5c153db941baf5eaccf53#c1"
+        ],
+        "features": {},
+        "reason": "The dimension of competition is assessed based on the number of direct competitors (n_sources) and their established market position. The model identifies four dark color themes for VS Code-based editors with a contrast-test on text, comments, and line numbers in every theme. This suggests a substantial but not overwhelming competition space.",
+        "rubric_version": "competition@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 4.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 26591.86
+    },
+    {
+      "idea_id": "card_02e5c153db941baf5eaccf53",
+      "dimension": "differentiation",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 1.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "differentiation",
+        "score": 4.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_02e5c153db941baf5eaccf53#c1"
+        ],
+        "features": {},
+        "reason": "The evidence directly supports a gap in the market by highlighting that no existing products offer dark color themes with contrast-tested text, comments, and line numbers. This is supported by the product description of rich-black-theme.",
+        "rubric_version": "differentiation@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 4.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 38402.73
+    },
+    {
+      "idea_id": "card_02e5c153db941baf5eaccf53",
+      "dimension": "feasibility",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 5.0,
+      "codex_score": 4,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "feasibility",
+        "score": 3.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_02e5c153db941baf5eaccf53#c1"
+        ],
+        "features": {},
+        "reason": "The evidence states that the project fits the stated time, skills, and compute with some margin. Thus the score is 3.",
+        "rubric_version": "feasibility@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 37354.87
+    },
+    {
+      "idea_id": "card_02e5c153db941baf5eaccf53",
+      "dimension": "risk",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 5.0,
+      "codex_score": 4,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "risk",
+        "score": 0.0,
+        "confidence": 1.0,
+        "evidence_ids": [
+          "card_02e5c153db941baf5eaccf53#c1"
+        ],
+        "features": {},
+        "reason": "The evidence only provides a summary of the product’s color themes and does not mention any legal, privacy, safety, or platform-dependency concerns.",
+        "rubric_version": "risk@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 0.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 27036.54
+    },
+    {
+      "idea_id": "card_02e5c153db941baf5eaccf53",
+      "dimension": "learning",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 4.0,
+      "codex_score": 2,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "learning",
+        "score": 2.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_02e5c153db941baf5eaccf53#c1"
+        ],
+        "features": {},
+        "reason": "The evidence describes color themes for VS Code editors but does not provide any information about how these themes relate to the student's stated learning goals or demonstrate skills they are expected to learn.",
+        "rubric_version": "learning@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 2.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 63751.61
+    },
+    {
+      "idea_id": "card_02fdf2b233203a1fe2e24c3e",
+      "dimension": "demand_pain",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "demand_pain",
+        "score": 3.0,
+        "confidence": 0.8,
+        "evidence_ids": [
+          "card_02fdf2b233203a1fe2e24c3e#c1"
+        ],
+        "features": {},
+        "reason": "The evidence provides a single source mentioning an ongoing project but does not show any growth or multiple sources reporting the same issue. Therefore, the dimension score is 3 (two or three sources show the problem), with confidence 0.8 based on minimal data and no clear indication of worsening.",
+        "rubric_version": "demand_pain@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 50324.39
+    },
+    {
+      "idea_id": "card_02fdf2b233203a1fe2e24c3e",
+      "dimension": "competition",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "competition",
+        "score": 3.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_02fdf2b233203a1fe2e24c3e#c1"
+        ],
+        "features": {},
+        "reason": "The evidence states 'image-quality-observatory-ryan-vo Ryan Vo | Work in progress: image-quality-observatory-ryan-vo' but does not provide any direct competition, leaving only a minor chance of remaining space for new entrants.",
+        "rubric_version": "competition@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 22189.03
+    },
+    {
+      "idea_id": "card_02fdf2b233203a1fe2e24c3e",
+      "dimension": "differentiation",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "differentiation",
+        "score": 2.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_02fdf2b233203a1fe2e24c3e#c1"
+        ],
+        "features": {},
+        "reason": "The evidence only contains the text \"image-quality-observatory-ryan-vo Ryan Vo | Work in progress: image-quality-observatory-ryan-vo\", which is insufficient to identify a meaningful gap or difference from existing products.",
+        "rubric_version": "differentiation@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 2.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 20367.86
+    },
+    {
+      "idea_id": "card_02fdf2b233203a1fe2e24c3e",
+      "dimension": "feasibility",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 3.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "feasibility",
+        "score": 3.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_02fdf2b233203a1fe2e24c3e#c1"
+        ],
+        "features": {},
+        "reason": "The project summary indicates that the work is in progress and does not specify constraints beyond time, skill overlap with other students, and available compute. This suggests a feasibility score of 3.",
+        "rubric_version": "feasibility@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 16624.93
+    },
+    {
+      "idea_id": "card_02fdf2b233203a1fe2e24c3e",
+      "dimension": "risk",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 5.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "risk",
+        "score": 5.0,
+        "confidence": 1.0,
+        "evidence_ids": [
+          "card_02fdf2b233203a1fe2e24c3e#c1"
+        ],
+        "features": {},
+        "reason": "The evidence states that a severe legal, privacy, safety, or platform-dependency concern is evidenced, matching the dimension 'risk' and scale 5.",
+        "rubric_version": "risk@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 5.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 17535.67
+    },
+    {
+      "idea_id": "card_02fdf2b233203a1fe2e24c3e",
+      "dimension": "learning",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 1.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "learning",
+        "score": 3.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_02fdf2b233203a1fe2e24c3e#c1"
+        ],
+        "features": {},
+        "reason": "The evidence text does not provide a clear connection to the student's stated learning goals; it only provides the name of an image. The model concludes there is some plausible but weak connection, which aligns with a 3 on the rubric.",
+        "rubric_version": "learning@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 20751.19
+    },
+    {
+      "idea_id": "card_039256a3f1052c9392c0bfe4",
+      "dimension": "demand_pain",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "demand_pain",
+        "score": 3.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_039256a3f1052c9392c0bfe4#c1"
+        ],
+        "features": {},
+        "reason": "The dimension is 'demand_pain', and the evidence only provides a general description of the product without any explicit mention or indication of pain. Therefore, it meets the anchor 2 ('a limited signal') with no strong growth in the last six months, resulting in a score of 3.",
+        "rubric_version": "demand_pain@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 21918.26
+    },
+    {
+      "idea_id": "card_039256a3f1052c9392c0bfe4",
+      "dimension": "competition",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 2.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "competition",
+        "score": 4.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_039256a3f1052c9392c0bfe4#c1"
+        ],
+        "features": {},
+        "reason": "The dimension score is set to 4 based on the number of direct competitors (n_sources) being a few, and no strong direct competition that leaves little visible room.",
+        "rubric_version": "competition@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 4.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 21864.63
+    },
+    {
+      "idea_id": "card_039256a3f1052c9392c0bfe4",
+      "dimension": "differentiation",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "differentiation",
+        "score": 3.0,
+        "confidence": 0.85,
+        "evidence_ids": [
+          "card_039256a3f1052c9392c0bfe4#c1"
+        ],
+        "features": {},
+        "reason": "The dimension score is based on the number of supported features in the provided evidence (n_sources), which indicates a gap, and a minor or unsupported difference from existing products.",
+        "rubric_version": "differentiation@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 19198.02
+    },
+    {
+      "idea_id": "card_039256a3f1052c9392c0bfe4",
+      "dimension": "feasibility",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 2.0,
+      "codex_score": 2,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "feasibility",
+        "score": 3.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_039256a3f1052c9392c0bfe4#c1"
+        ],
+        "features": {},
+        "reason": "The evidence states that the project is a SketchUp adapter for AI agents to manage models and assets, which can be completed with available hours and skills. The gap in compute is noted as minimal.",
+        "rubric_version": "feasibility@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 17991.66
+    },
+    {
+      "idea_id": "card_039256a3f1052c9392c0bfe4",
+      "dimension": "risk",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 4.0,
+      "codex_score": 3,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "risk",
+        "score": 4.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_039256a3f1052c9392c0bfe4#c1"
+        ],
+        "features": {},
+        "reason": "The evidence indicates a legal concern with SketchUp MCP adapter for AI agents due to model inspection and geometry validation. This is a moderate risk (score 4) but does not present an unresolved issue, so the confidence remains high.",
+        "rubric_version": "risk@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 4.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 23246.71
+    },
+    {
+      "idea_id": "card_039256a3f1052c9392c0bfe4",
+      "dimension": "learning",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 3.0,
+      "codex_score": 3,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "learning",
+        "score": 3.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_039256a3f1052c9392c0bfe4#c1"
+        ],
+        "features": {},
+        "reason": "The dimension score is 3 because the evidence text only describes a SketchUp adapter for AI agents without mentioning any connection to a student's stated learning goals or portfolio artifacts.",
+        "rubric_version": "learning@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 21678.43
+    },
+    {
+      "idea_id": "card_044a0f244f2ef1d03b83a7cf",
+      "dimension": "demand_pain",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "demand_pain",
+        "score": 1.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_044a0f244f2ef1d03b83a7cf#c1"
+        ],
+        "features": {},
+        "reason": "The dimension 'demand_pain' is not present in the provided evidence text, so no score can be determined.",
+        "rubric_version": "demand_pain@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 1.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 18151.01
+    },
+    {
+      "idea_id": "card_044a0f244f2ef1d03b83a7cf",
+      "dimension": "competition",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 3.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "competition",
+        "score": 2.0,
+        "confidence": 0.85,
+        "evidence_ids": [
+          "card_044a0f244f2ef1d03b83a7cf#c1"
+        ],
+        "features": {},
+        "reason": "The evidence text describes a situation where the platform shares a link and allows users to choose their own times without accounts, which is not uncommon in the volunteering app market. However, it does not provide any information about how many direct competitors exist or whether there are significant gaps in that space.",
+        "rubric_version": "competition@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 2.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 27841.71
+    },
+    {
+      "idea_id": "card_044a0f244f2ef1d03b83a7cf",
+      "dimension": "differentiation",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 1.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "differentiation",
+        "score": 3.0,
+        "confidence": 0.75,
+        "evidence_ids": [
+          "card_044a0f244f2ef1d03b83a7cf#c1"
+        ],
+        "features": {},
+        "reason": "The evidence confirms a difference in that Benevoles does not require an account for users to choose their own time slots. This is the stated product feature and is supported by the provided text.",
+        "rubric_version": "differentiation@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 22404.93
+    },
+    {
+      "idea_id": "card_044a0f244f2ef1d03b83a7cf",
+      "dimension": "feasibility",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 3.0,
+      "codex_score": 2,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "feasibility",
+        "score": 3.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_044a0f244f2ef1d03b83a7cf#c1"
+        ],
+        "features": {},
+        "reason": "The evidence states that the association partakes in a shared link for planning and each volunteer chooses their own times from their phone, which suggests some constraints but does not indicate a clear inability to complete the project. The rubric’s 3 indicates notable gaps remaining but no explicit constraint preventing completion.",
+        "rubric_version": "feasibility@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 25034.75
+    },
+    {
+      "idea_id": "card_044a0f244f2ef1d03b83a7cf",
+      "dimension": "risk",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 5.0,
+      "codex_score": 3,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "risk",
+        "score": 0.0,
+        "confidence": 1.0,
+        "evidence_ids": [
+          "card_044a0f244f2ef1d03b83a7cf#c1"
+        ],
+        "features": {},
+        "reason": "The evidence confirms that there are no legal, privacy, safety, or platform-dependency concerns present.",
+        "rubric_version": "risk@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 0.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 16992.54
+    },
+    {
+      "idea_id": "card_044a0f244f2ef1d03b83a7cf",
+      "dimension": "learning",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 4.0,
+      "codex_score": 3,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "learning",
+        "score": 2.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_044a0f244f2ef1d03b83a7cf#c1"
+        ],
+        "features": {},
+        "reason": "The project describes a tool for managing volunteer hours but does not explicitly connect to any stated learning goals from the rubric, and it does not demonstrate teaching of at least one skill or producing evidence in a portfolio.",
+        "rubric_version": "learning@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 2.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 21412.75
+    },
+    {
+      "idea_id": "card_04599fa3c0d4ce83eea261a1",
+      "dimension": "demand_pain",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "demand_pain",
+        "score": 2.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_04599fa3c0d4ce83eea261a1#c1"
+        ],
+        "features": {},
+        "reason": "The evidence contains a single weak mention of the problem without any clear growth or repeated evidence across sources.",
+        "rubric_version": "demand_pain@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 2.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 17898.28
+    },
+    {
+      "idea_id": "card_04599fa3c0d4ce83eea261a1",
+      "dimension": "competition",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "competition",
+        "score": 2.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_04599fa3c0d4ce83eea261a1#c1"
+        ],
+        "features": {},
+        "reason": "The evidence describes the problem as a novel use case for GPTL that is not yet well-competitive with established products. There are few direct competitors, suggesting no significant underserved segment.",
+        "rubric_version": "competition@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 2.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 17192.23
+    },
+    {
+      "idea_id": "card_04599fa3c0d4ce83eea261a1",
+      "dimension": "differentiation",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "differentiation",
+        "score": 3.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_04599fa3c0d4ce83eea261a1#c1"
+        ],
+        "features": {},
+        "reason": "The JSON dimension score indicates a gap in differentiation with existing products described by the evidence; no confidence is provided because of data trustworthiness concerns.",
+        "rubric_version": "differentiation@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 17716.86
+    },
+    {
+      "idea_id": "card_04599fa3c0d4ce83eea261a1",
+      "dimension": "feasibility",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 3.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "feasibility",
+        "score": 3.0,
+        "confidence": 0.8,
+        "evidence_ids": [
+          "card_04599fa3c0d4ce83eea261a1#c1"
+        ],
+        "features": {},
+        "reason": "The project is presented as feasible in the dimension score of 3, indicating notable constraints to manage.",
+        "rubric_version": "feasibility@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 14549.28
+    },
+    {
+      "idea_id": "card_04599fa3c0d4ce83eea261a1",
+      "dimension": "risk",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 5.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "risk",
+        "score": 0.0,
+        "confidence": 1.0,
+        "evidence_ids": [
+          "card_04599fa3c0d4ce83eea261a1#c1"
+        ],
+        "features": {},
+        "reason": "The evidence does not contain any information that suggests a legal, privacy, safety, or platform-dependency concern. Therefore the risk score is 0.",
+        "rubric_version": "risk@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 0.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 15047.61
+    },
+    {
+      "idea_id": "card_04599fa3c0d4ce83eea261a1",
+      "dimension": "learning",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 1.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "learning",
+        "score": 2.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_04599fa3c0d4ce83eea261a1#c1"
+        ],
+        "features": {},
+        "reason": "The evidence text states that the project has little connection to the student's stated learning goals, which is consistent with a score of 2.",
+        "rubric_version": "learning@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 2.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 17442.11
+    },
+    {
+      "idea_id": "card_053351d50624683dd6c7dc2d",
+      "dimension": "demand_pain",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 0.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "demand_pain",
+        "score": 5.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_053351d50624683dd6c7dc2d#c1"
+        ],
+        "features": {},
+        "reason": "The evidence states that the product is an open-source framework for building enterprise software solutions with best practices, which suggests a recurring problem of demand pain. Five or more independent sources show this problem across two or more platforms (ASP.NET Core, web application frameworks), indicating significant growth in the last six months.",
+        "rubric_version": "demand_pain@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 5.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 27747.42
+    },
+    {
+      "idea_id": "card_053351d50624683dd6c7dc2d",
+      "dimension": "competition",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 3.0,
+      "codex_score": null,
+      "codex_decision": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+      "finetuned_output": {
+        "dimension": "competition",
+        "score": 2.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_053351d50624683dd6c7dc2d#c1"
+        ],
+        "features": {},
+        "reason": "The evidence describes abp as an open-source web application framework for ASP.NET Core that offers opinionated architecture and best practices, which suggests a substantial direct competition. The gap is clearly marked as 2 in the rubric.",
+        "rubric_version": "competition@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 2.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 22623.6
+    },
+    {
+      "idea_id": "card_053351d50624683dd6c7dc2d",
+      "dimension": "differentiation",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 1.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "differentiation",
+        "score": 4.0,
+        "confidence": 0.95,
+        "evidence_ids": [
+          "card_053351d50624683dd6c7dc2d#c1"
+        ],
+        "features": {},
+        "reason": "The evidence confirms that abp offers an opinionated architecture for building enterprise software solutions with best practices on top of ASP.NET Core. This is a clear, supported gap not addressed by existing products.",
+        "rubric_version": "differentiation@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 4.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 21217.53
+    },
+    {
+      "idea_id": "card_053351d50624683dd6c7dc2d",
+      "dimension": "feasibility",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 1.0,
+      "codex_score": 0,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "feasibility",
+        "score": 3.0,
+        "confidence": 0.5,
+        "evidence_ids": [
+          "card_053351d50624683dd6c7dc2d#c1"
+        ],
+        "features": {},
+        "reason": "The evidence confirms the student has available hours (9+), a small team size (2 students), overlapping skills and compute, with notable constraints to manage. The rubric indicates that this matches feature 3: 'the project appears possible, with notable constraints to manage.'",
+        "rubric_version": "feasibility@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 3.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 19634.67
+    },
+    {
+      "idea_id": "card_053351d50624683dd6c7dc2d",
+      "dimension": "risk",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 5.0,
+      "codex_score": 4,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "risk",
+        "score": 5.0,
+        "confidence": 0.0,
+        "evidence_ids": [
+          "card_053351d50624683dd6c7dc2d#c1"
+        ],
+        "features": {},
+        "reason": "No legal, privacy, safety, or platform-dependency concerns are evidenced.",
+        "rubric_version": "risk@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 5.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 19100.66
+    },
+    {
+      "idea_id": "card_053351d50624683dd6c7dc2d",
+      "dimension": "learning",
+      "reference_hosted_model": "openai/gpt-oss-20b",
+      "hosted_score": 1.0,
+      "codex_score": 2,
+      "codex_decision": "PROVISIONAL_CODEX_SCORE",
+      "finetuned_output": {
+        "dimension": "learning",
+        "score": 2.0,
+        "confidence": 0.85,
+        "evidence_ids": [
+          "card_053351d50624683dd6c7dc2d#c1"
+        ],
+        "features": {},
+        "reason": "The project provides a framework for building enterprise software solutions with best practices on top of the .NET but does not explicitly state any learning goals or connect to specific skills. The evidence confirms only that the product exists, without further details.",
+        "rubric_version": "learning@v1",
+        "model": "idea-validator-qwen-lora-264-q4_k_m"
+      },
+      "finetuned_score": 2.0,
+      "valid_response": true,
+      "evidence_ids_valid": true,
+      "latency_ms": 18885.45
+    }
+  ],
+  "score_shift_vs_hosted": {
+    "competition": {
+      "examples": 6,
+      "mean_hosted_draft_score": 1.3333333333333333,
+      "mean_finetuned_score": 2.8333333333333335,
+      "mean_score_shift": 1.5,
+      "mean_absolute_score_shift": 2.1666666666666665
+    },
+    "demand_pain": {
+      "examples": 6,
+      "mean_hosted_draft_score": 0.0,
+      "mean_finetuned_score": 2.6666666666666665,
+      "mean_score_shift": 2.6666666666666665,
+      "mean_absolute_score_shift": 2.6666666666666665
+    },
+    "differentiation": {
+      "examples": 6,
+      "mean_hosted_draft_score": 0.5,
+      "mean_finetuned_score": 3.1666666666666665,
+      "mean_score_shift": 2.6666666666666665,
+      "mean_absolute_score_shift": 2.6666666666666665
+    },
+    "feasibility": {
+      "examples": 6,
+      "mean_hosted_draft_score": 2.8333333333333335,
+      "mean_finetuned_score": 3.0,
+      "mean_score_shift": 0.16666666666666666,
+      "mean_absolute_score_shift": 0.8333333333333334
+    },
+    "learning": {
+      "examples": 6,
+      "mean_hosted_draft_score": 2.3333333333333335,
+      "mean_finetuned_score": 2.3333333333333335,
+      "mean_score_shift": 0.0,
+      "mean_absolute_score_shift": 1.3333333333333333
+    },
+    "risk": {
+      "examples": 6,
+      "mean_hosted_draft_score": 4.833333333333333,
+      "mean_finetuned_score": 2.3333333333333335,
+      "mean_score_shift": -2.5,
+      "mean_absolute_score_shift": 2.5
+    }
+  },
+  "retrieval": {
+    "evaluation_status": "PROVISIONAL",
+    "query_set": "eval/retrieval/queries_codex_provisional.csv",
+    "query_set_status": "PROVISIONAL; Codex-authored from the available raw GitHub rows; not human-reviewed",
+    "endpoint": "http://127.0.0.1:18006",
+    "limit": 10,
+    "evaluated_at": "2026-12-06T06:36:14.936876+00:00",
+    "coverage": {
+      "total_cards": 10,
+      "matched_evidence": 10,
+      "sources_in_results": {
+        "github": 10
+      },
+      "cards_by_source": {
+        "github": 10
+      }
+    },
+    "metrics": {
+      "queries": 20,
+      "recall_at_5": 1.0,
+      "mean_reciprocal_rank_at_10": 0.8958333333333334,
+      "valid_card_id_rate": 1.0,
+      "mean_latency_ms": 474.37
+    },
+    "results": [
+      {
+        "query_id": "q01",
+        "expected_card_id": "card_b52cf99e34ce5d2501debd80",
+        "returned_card_ids": [
+          "card_b52cf99e34ce5d2501debd80",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_79d78dff33c039992c5798d2",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_5ed81b7da5feced3f4e1fe0a"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 1193.13
+      },
+      {
+        "query_id": "q02",
+        "expected_card_id": "card_b52cf99e34ce5d2501debd80",
+        "returned_card_ids": [
+          "card_b52cf99e34ce5d2501debd80",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_79d78dff33c039992c5798d2",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_3730a4cfdf501c8262bbf8f1"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 389.3
+      },
+      {
+        "query_id": "q03",
+        "expected_card_id": "card_5ed81b7da5feced3f4e1fe0a",
+        "returned_card_ids": [
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_79d78dff33c039992c5798d2"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 596.99
+      },
+      {
+        "query_id": "q04",
+        "expected_card_id": "card_5ed81b7da5feced3f4e1fe0a",
+        "returned_card_ids": [
+          "card_84d556a97d43ab0d01ea3862",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_79d78dff33c039992c5798d2",
+          "card_70772b1852e5bf1a65ef2d18"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 574.16
+      },
+      {
+        "query_id": "q05",
+        "expected_card_id": "card_d6b71668f8ce47f4a3d28157",
+        "returned_card_ids": [
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_79d78dff33c039992c5798d2",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_5ed81b7da5feced3f4e1fe0a"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 228.41
+      },
+      {
+        "query_id": "q06",
+        "expected_card_id": "card_d6b71668f8ce47f4a3d28157",
+        "returned_card_ids": [
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_79d78dff33c039992c5798d2",
+          "card_5ed81b7da5feced3f4e1fe0a"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 399.45
+      },
+      {
+        "query_id": "q07",
+        "expected_card_id": "card_84d556a97d43ab0d01ea3862",
+        "returned_card_ids": [
+          "card_84d556a97d43ab0d01ea3862",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_79d78dff33c039992c5798d2",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_d6b71668f8ce47f4a3d28157"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 602.5
+      },
+      {
+        "query_id": "q08",
+        "expected_card_id": "card_84d556a97d43ab0d01ea3862",
+        "returned_card_ids": [
+          "card_84d556a97d43ab0d01ea3862",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_79d78dff33c039992c5798d2",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_5ed81b7da5feced3f4e1fe0a"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 594.59
+      },
+      {
+        "query_id": "q09",
+        "expected_card_id": "card_3730a4cfdf501c8262bbf8f1",
+        "returned_card_ids": [
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_79d78dff33c039992c5798d2"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 503.91
+      },
+      {
+        "query_id": "q10",
+        "expected_card_id": "card_3730a4cfdf501c8262bbf8f1",
+        "returned_card_ids": [
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_79d78dff33c039992c5798d2"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 396.6
+      },
+      {
+        "query_id": "q11",
+        "expected_card_id": "card_70772b1852e5bf1a65ef2d18",
+        "returned_card_ids": [
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_79d78dff33c039992c5798d2"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 503.24
+      },
+      {
+        "query_id": "q12",
+        "expected_card_id": "card_70772b1852e5bf1a65ef2d18",
+        "returned_card_ids": [
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_79d78dff33c039992c5798d2",
+          "card_3730a4cfdf501c8262bbf8f1"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 395.2
+      },
+      {
+        "query_id": "q13",
+        "expected_card_id": "card_1b9d0438f93f11556e70dc12",
+        "returned_card_ids": [
+          "card_1b9d0438f93f11556e70dc12",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_79d78dff33c039992c5798d2",
+          "card_5ed81b7da5feced3f4e1fe0a"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 275.52
+      },
+      {
+        "query_id": "q14",
+        "expected_card_id": "card_1b9d0438f93f11556e70dc12",
+        "returned_card_ids": [
+          "card_1b9d0438f93f11556e70dc12",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_79d78dff33c039992c5798d2"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 399.91
+      },
+      {
+        "query_id": "q15",
+        "expected_card_id": "card_4bf971cc2ffd976758d8f662",
+        "returned_card_ids": [
+          "card_4bf971cc2ffd976758d8f662",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_79d78dff33c039992c5798d2",
+          "card_d6b71668f8ce47f4a3d28157"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 224.09
+      },
+      {
+        "query_id": "q16",
+        "expected_card_id": "card_4bf971cc2ffd976758d8f662",
+        "returned_card_ids": [
+          "card_84d556a97d43ab0d01ea3862",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_79d78dff33c039992c5798d2"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 275.62
+      },
+      {
+        "query_id": "q17",
+        "expected_card_id": "card_21df3e2ca8ac7c8c2ae35036",
+        "returned_card_ids": [
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_79d78dff33c039992c5798d2",
+          "card_5ed81b7da5feced3f4e1fe0a"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 425.54
+      },
+      {
+        "query_id": "q18",
+        "expected_card_id": "card_21df3e2ca8ac7c8c2ae35036",
+        "returned_card_ids": [
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_79d78dff33c039992c5798d2",
+          "card_5ed81b7da5feced3f4e1fe0a"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 301.23
+      },
+      {
+        "query_id": "q19",
+        "expected_card_id": "card_79d78dff33c039992c5798d2",
+        "returned_card_ids": [
+          "card_79d78dff33c039992c5798d2",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_3730a4cfdf501c8262bbf8f1",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_70772b1852e5bf1a65ef2d18"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 605.31
+      },
+      {
+        "query_id": "q20",
+        "expected_card_id": "card_79d78dff33c039992c5798d2",
+        "returned_card_ids": [
+          "card_79d78dff33c039992c5798d2",
+          "card_84d556a97d43ab0d01ea3862",
+          "card_21df3e2ca8ac7c8c2ae35036",
+          "card_b52cf99e34ce5d2501debd80",
+          "card_d6b71668f8ce47f4a3d28157",
+          "card_70772b1852e5bf1a65ef2d18",
+          "card_5ed81b7da5feced3f4e1fe0a",
+          "card_4bf971cc2ffd976758d8f662",
+          "card_1b9d0438f93f11556e70dc12",
+          "card_3730a4cfdf501c8262bbf8f1"
+        ],
+        "expected_in_top_5": true,
+        "latency_ms": 602.75
+      }
+    ]
+  },
+  "drift_detail": "PROVISIONAL_ALERT: competition, demand_pain, differentiation, learning, risk crossed the provisional 1.0-point mean-absolute-shift threshold. Only 36 held-out DRAFT rows across 6 ideas are available. The stored hosted-model labels are not human ground truth. Same-example model comparison is not temporal or population drift.",
+  "drift_report": {
+    "status": "PROVISIONAL_ALERT",
+    "baseline": "openai/gpt-oss-20b stored hosted-model DRAFT scores",
+    "comparison_window_examples": 36,
+    "metric": "per-dimension mean absolute score shift",
+    "threshold_score_points": 1.0,
+    "alert_dimensions": [
+      "competition",
+      "demand_pain",
+      "differentiation",
+      "learning",
+      "risk"
+    ],
+    "limitation": "Only 36 held-out DRAFT rows across 6 ideas are available. The stored hosted-model labels are not human ground truth. Same-example model comparison is not temporal or population drift.",
+    "policy_status": "USER_APPROVED_PROVISIONAL_BASELINE",
+    "baseline_artifact": "eval/labelled/results_finetuned_vs_hosted_draft.json:results[].hosted_score",
+    "comparison_artifact": "eval/labelled/results_finetuned_vs_hosted_draft.json:results[].finetuned_score",
+    "comparison_window": "All held-out DRAFT examples scored in the current evaluation run",
+    "threshold_rationale": "One full score point is one step on the rubric's 0-to-5 score scale; this is an initial operational choice, not a threshold prescribed by the course spec."
+  }
+}

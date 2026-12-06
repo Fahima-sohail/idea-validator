@@ -200,8 +200,25 @@ spec:
             capabilities:
               drop: ["ALL"]
           env:
-            - name: STUB_SERVICE_NAME
-              value: "profile"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: idea-validator-secrets
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: idea-validator-secrets
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: idea-validator-secrets
+                  key: POSTGRES_DB
+            - name: REDIS_URL
+              value: redis://redis:6379/0
+            - name: DATABASE_URL
+              value: "postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)"
 ---
 apiVersion: v1
 kind: Service
@@ -247,6 +264,7 @@ spec:
             httpGet:
               path: /ready
               port: http
+            timeoutSeconds: 15
           livenessProbe:
             httpGet:
               path: /health
@@ -449,6 +467,7 @@ spec:
             httpGet:
               path: /ready
               port: http
+            timeoutSeconds: 15
           livenessProbe:
             httpGet:
               path: /health
@@ -465,9 +484,35 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+          volumeMounts:
+            - name: kb-vector-data
+              mountPath: /app/data
           env:
-            - name: STUB_SERVICE_NAME
-              value: "kb"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: idea-validator-secrets
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: idea-validator-secrets
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: idea-validator-secrets
+                  key: POSTGRES_DB
+            - name: DATABASE_URL
+              value: "postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)"
+            - name: VECTOR_DB_PATH
+              value: /app/data/kb.sqlite3
+            - name: FASTEMBED_CACHE_PATH
+              value: /app/data/fastembed_cache
+      volumes:
+        - name: kb-vector-data
+          persistentVolumeClaim:
+            claimName: kb-vector-data
 ---
 apiVersion: v1
 kind: Service
@@ -530,8 +575,23 @@ spec:
             capabilities:
               drop: ["ALL"]
           env:
-            - name: STUB_SERVICE_NAME
-              value: "analyst"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: idea-validator-secrets
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: idea-validator-secrets
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: idea-validator-secrets
+                  key: POSTGRES_DB
+            - name: DATABASE_URL
+              value: "postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)"
 ---
 apiVersion: v1
 kind: Service
@@ -577,6 +637,7 @@ spec:
             httpGet:
               path: /ready
               port: http
+            timeoutSeconds: 15
           livenessProbe:
             httpGet:
               path: /health
@@ -980,6 +1041,9 @@ spec:
               mountPath: /app/config/agentops.yaml
               subPath: agentops.yaml
               readOnly: true
+            - name: agentops-evaluation
+              mountPath: /app/evaluation
+              readOnly: true
           env:
             - name: POSTGRES_USER
               valueFrom:
@@ -1004,6 +1068,8 @@ spec:
               value: /app/traces
             - name: AGENTOPS_CONFIG_PATH
               value: /app/config/agentops.yaml
+            - name: AGENTOPS_EVALUATION_REPORT_PATH
+              value: /app/evaluation/report.json
       volumes:
         - name: traces
           persistentVolumeClaim:
@@ -1014,6 +1080,13 @@ spec:
             items:
               - key: agentops.yaml
                 path: agentops.yaml
+        - name: agentops-evaluation
+          configMap:
+            name: agentops-evaluation-report
+            optional: true
+            items:
+              - key: report.json
+                path: report.json
 ---
 apiVersion: v1
 kind: Service

@@ -49,12 +49,13 @@ class KnowledgeBase:
             rows = db.execute(
                 select(CardChunk, Card, CardSource)
                 .join(Card, Card.id == CardChunk.card_id)
-                .join(CardSource, CardSource.card_id == Card.id)
+                .outerjoin(CardSource, CardSource.card_id == Card.id)
                 .where(CardChunk.id.in_(candidate_ids))
             ).all() if candidate_ids else []
             filtered = []
             for chunk, card, source in rows:
-                if request.source and source.platform.casefold() != request.source.casefold():
+                source_name = source.platform if source is not None else chunk.source
+                if request.source and source_name.casefold() != request.source.casefold():
                     continue
                 if request.niche and (not card.niche or request.niche.casefold() not in card.niche.casefold()):
                     continue
@@ -64,14 +65,28 @@ class KnowledgeBase:
                 if request.date_to:
                     if card.published_at is None or card.published_at > date.fromisoformat(request.date_to[:10]):
                         continue
-                filtered.append((chunk, card, source))
+                filtered.append((chunk, card, source, source_name))
+            # A card may have more than one source link; return each evidence chunk once.
+            by_chunk = {chunk.id: (chunk, card, source, source_name)
+                        for chunk, card, source, source_name in filtered}
+            filtered = list(by_chunk.values())
             filtered.sort(key=lambda value: (-ranks.get(value[0].id, 0.0), value[0].id))
             evidence = [EvidenceItem(
-                evidence_id=chunk.id, card_id=card.id, quote=chunk.text, source=source.platform,
-                url=source.url, retrieved_at=datetime.now(timezone.utc).isoformat(),
-            ) for chunk, card, source in filtered[:request.limit]]
+                evidence_id=chunk.id, card_id=card.id, quote=chunk.text, source=source_name,
+                url=(source.url if source is not None else chunk.url or None),
+                retrieved_at=datetime.now(timezone.utc).isoformat(),
+            ) for chunk, card, source, source_name in filtered[:request.limit]]
             total_cards = db.scalar(select(func.count(Card.id))) or 0
             source_rows = db.execute(select(CardSource.platform, func.count(CardSource.id)).group_by(CardSource.platform)).all()
+            source_counts = {str(key): int(count) for key, count in source_rows}
+            checkpoint_rows = db.execute(
+                select(CardChunk.source, func.count(func.distinct(CardChunk.card_id)))
+                .outerjoin(CardSource, CardSource.card_id == CardChunk.card_id)
+                .where(CardSource.id.is_(None))
+                .group_by(CardChunk.source)
+            ).all()
+            for key, count in checkpoint_rows:
+                source_counts[str(key)] = source_counts.get(str(key), 0) + int(count)
             latest = db.scalar(select(func.max(CardSource.fetched_at)))
         counts: dict[str, int] = {}
         for item in evidence:
@@ -80,7 +95,7 @@ class KnowledgeBase:
                               freshness={"latest_fetched_at": latest.isoformat() if latest else None},
                               coverage={"total_cards": int(total_cards), "matched_evidence": len(evidence),
                                         "sources_in_results": counts,
-                                        "cards_by_source": {str(key): int(count) for key, count in source_rows}})
+                                        "cards_by_source": source_counts})
 
 
 def from_env() -> KnowledgeBase:

@@ -22,8 +22,8 @@ class HttpWorkflowServices:
             raise KeyError(f"No recorded result for replay tool {tool}")
         return False, None
 
-    async def _post(self, base_url: str, path: str, payload: dict[str, Any]) -> Any:
-        async with httpx.AsyncClient(timeout=10) as client:
+    async def _post(self, base_url: str, path: str, payload: dict[str, Any], *, timeout: float = 10) -> Any:
+        async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.post(f"{base_url.rstrip('/')}{path}", json=payload)
             response.raise_for_status()
             return response.json()
@@ -46,14 +46,15 @@ class HttpWorkflowServices:
         })
         return result.get("evidence", result.get("items", []))
 
-    async def validate(self, idea: Any, profile: Any, evidence: list[Any]) -> dict[str, Any]:
+    async def validate(self, idea: Any, profile: Any, evidence: list[Any], *, run_id: str = "") -> dict[str, Any]:
         replayed, output = self._replayed("validate")
         if replayed:
             return output
         return await self._post(os.environ.get("VALIDATORS_BASE_URL", "http://validators:8000"), "/validate", {
             "idea": idea.model_dump(mode="json"), "profile": profile.model_dump(mode="json"),
             "evidence": [item.model_dump(mode="json") if hasattr(item, "model_dump") else item for item in evidence],
-        })
+            "run_id": run_id,
+        }, timeout=float(os.environ.get("ORCHESTRATOR_VALIDATE_TIMEOUT_SECONDS", "260")))
 
     async def verdict(self, validation: dict[str, Any], profile: Any, config: dict[str, Any],
                       objections: list[dict[str, Any]], *, idea_id: str = "",

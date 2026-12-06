@@ -149,6 +149,7 @@ class DiscoverWorkflow:
         rounds = 0
         current: list[IdeaProposal] = []
         evidence_ids: set[str] = set()
+        retrieved_evidence: list[EvidenceItem] = []
         survivors: dict[str, IdeaProposal] = {}
         validations: list[dict[str, Any]] = []
         try:
@@ -156,6 +157,7 @@ class DiscoverWorkflow:
                               {"stage": "request", "profile": profile.model_dump(mode="json"), "niche_wish": niche_wish},
                               {"accepted": True})
             context = await self._material_context(niche_wish, profile)
+            retrieved_evidence = [EvidenceItem.model_validate(item) for item in context["evidence"]]
             evidence_ids = {item["evidence_id"] for item in context["evidence"]}
             defeated_names: set[str] = set()
             for round_number in range(1, self.max_rounds + 1):
@@ -165,7 +167,7 @@ class DiscoverWorkflow:
                                  "defeated_names": sorted(defeated_names)}
                 proposals = await self._call(
                     "ideator", "ideator", "ideate", model_context,
-                    lambda: self.ideator.propose(model_context), kind="llm_call",
+                    lambda: self.ideator.propose(model_context, run_id=self._run_id), kind="llm_call",
                 )
                 survivors = {}
                 for proposal in proposals:
@@ -183,7 +185,7 @@ class DiscoverWorkflow:
                     enriched = await self._call(
                         "gap_analysis", "gap_analyst", "analyze_gap",
                         {"idea": proposal.model_dump(), "context": analysis_context},
-                        lambda proposal=proposal: self.gap_analyst.enrich(proposal, analysis_context), kind="llm_call",
+                        lambda proposal=proposal: self.gap_analyst.enrich(proposal, analysis_context, run_id=self._run_id), kind="llm_call",
                     )
                     if not set(enriched.gap_evidence_ids).issubset(evidence_ids):
                         rejected += 1
@@ -199,7 +201,7 @@ class DiscoverWorkflow:
                     )
                     objections = await self._call(
                         "skeptic", "skeptic", "challenge", {"idea": idea.model_dump(mode="json"), "round": round_number},
-                        lambda idea=idea: self.skeptic.challenge(idea, [EvidenceItem.model_validate(item) for item in context["evidence"]]),
+                        lambda idea=idea: self.skeptic.challenge(idea, [EvidenceItem.model_validate(item) for item in context["evidence"]], run_id=self._run_id),
                         kind="llm_call",
                     )
                     accepted_objections = []
@@ -228,24 +230,28 @@ class DiscoverWorkflow:
                     return DiscoverResponse(
                         run_id=self._run_id, status="awaiting_approval", rounds_completed=rounds,
                         survivors=list(survivors.values()), defeated=defeated, rejected_ideas=rejected,
-                        validations=validations,
+                        validations=validations, retrieved_evidence=retrieved_evidence,
                         question=validation.get("question") or "Run budget reached. Approve an increased budget to continue.",
                     )
                 if isinstance(validation, dict) and validation.get("status") == "failed":
                     return DiscoverResponse(
                         run_id=self._run_id, status="failed", rounds_completed=rounds,
                         survivors=list(survivors.values()), defeated=defeated, rejected_ideas=rejected,
-                        validations=validations, error=validation.get("error") or "validation failed",
+                        validations=validations, retrieved_evidence=retrieved_evidence,
+                        error=validation.get("error") or "validation failed",
                     )
             validations.sort(key=lambda item: float((item["validation"].get("verdict_card") or {}).get("score", -1)), reverse=True)
             return DiscoverResponse(run_id=self._run_id, status="complete", rounds_completed=rounds,
                                     survivors=list(survivors.values()), defeated=defeated,
-                                    rejected_ideas=rejected, validations=validations)
+                                    rejected_ideas=rejected, validations=validations,
+                                    retrieved_evidence=retrieved_evidence)
         except BudgetStopped:
             return DiscoverResponse(run_id=self._run_id, status="awaiting_approval", rounds_completed=rounds,
                                     survivors=list(survivors.values()), defeated=defeated,
-                                    rejected_ideas=rejected, question="Run budget reached. Approve an increased budget to continue.")
+                                    rejected_ideas=rejected, retrieved_evidence=retrieved_evidence,
+                                    question="Run budget reached. Approve an increased budget to continue.")
         except Exception as exc:
             return DiscoverResponse(run_id=self._run_id, status="failed", rounds_completed=rounds,
                                     survivors=list(survivors.values()), defeated=defeated,
+                                    retrieved_evidence=retrieved_evidence,
                                     rejected_ideas=rejected, error=type(exc).__name__)

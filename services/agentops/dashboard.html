@@ -69,9 +69,18 @@
         <pre id="trace" aria-live="polite">Select a run to inspect its step, agent, latency and cost fields.</pre>
       </section>
 
-      <section class="notice" aria-label="Pending evaluation features">
-        <strong>STUB: evaluation and drift reports are not available yet.</strong>
-        <p>They require the real evaluation set and model runs. This dashboard does not display placeholder scores.</p>
+      <section aria-label="Evaluation and score shift report">
+        <h2>Evaluation and score shift</h2>
+        <p id="evaluation-status" class="muted" role="status">Loading evaluation report…</p>
+        <h3>Model comparison</h3>
+        <pre id="evaluation-metrics">No report loaded.</pre>
+        <h3>Score shift by dimension</h3>
+        <pre id="score-shift">No report loaded.</pre>
+        <h3>Drift status</h3>
+        <p id="drift-status" class="muted">Loading drift report…</p>
+        <h3>Retrieval baseline</h3>
+        <p id="retrieval-status" class="muted">No retrieval report loaded.</p>
+        <pre id="retrieval-metrics">No report loaded.</pre>
       </section>
     </main>
     <script>
@@ -147,9 +156,43 @@
         }
       }
 
+      async function refreshEvaluation() {
+        try {
+          const response = await fetch("/evaluation", { headers: { Accept: "application/json" } });
+          if (!response.ok) throw new Error(`Evaluation request failed (${response.status})`);
+          const report = await response.json();
+          if (report.evaluation_status === "PENDING") {
+            setText("evaluation-status", report.detail || "Evaluation report is pending.");
+            setText("evaluation-metrics", "No measured comparison is available.");
+            setText("score-shift", "No measured score-shift report is available.");
+            setText("retrieval-status", "No retrieval report is available.");
+            setText("retrieval-metrics", "No measured retrieval baseline is available.");
+            setText("drift-status", report.drift_detail || "Drift status is pending a selected baseline, comparison window and threshold.");
+            return;
+          }
+          setText("evaluation-status", `${report.evaluation_status || "Reported"}: comparison against stored hosted-model DRAFT labels (not human accuracy).`);
+          setText("evaluation-metrics", JSON.stringify(report.metrics || {}, null, 2));
+          setText("score-shift", JSON.stringify(report.score_shift_vs_hosted || {}, null, 2));
+          const drift = report.drift_report || {};
+          const flagged = drift.alert_dimensions || [];
+          const windowSize = drift.comparison_window_examples;
+          const threshold = drift.threshold_score_points;
+          setText("drift-status", drift.status
+            ? `${drift.status}: ${flagged.length} dimension(s) flagged at ${threshold} point(s) across ${windowSize} held-out DRAFT rows; same-example model comparison.`
+            : report.drift_detail || "Drift status is pending a selected baseline, comparison window and threshold.");
+          const retrieval = report.retrieval || {};
+          setText("retrieval-status", retrieval.query_set_status || "Retrieval report provenance is not recorded.");
+          setText("retrieval-metrics", JSON.stringify(retrieval.metrics || {}, null, 2));
+        } catch (error) {
+          setText("evaluation-status", error.message || "Could not load evaluation report.");
+          byId("evaluation-status").className = "error";
+        }
+      }
+
       byId("refresh").addEventListener("click", refreshMetrics);
       byId("load-trace").addEventListener("click", loadTrace);
       refreshMetrics();
+      refreshEvaluation();
     </script>
   </body>
 </html>

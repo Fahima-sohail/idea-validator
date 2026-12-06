@@ -1,0 +1,11 @@
+{
+  "policy_status": "USER_APPROVED_PROVISIONAL_BASELINE",
+  "baseline_name": "openai/gpt-oss-20b stored hosted-model DRAFT scores",
+  "baseline_artifact": "eval/labelled/results_finetuned_vs_hosted_draft.json:results[].hosted_score",
+  "comparison_artifact": "eval/labelled/results_finetuned_vs_hosted_draft.json:results[].finetuned_score",
+  "comparison_window": "All held-out DRAFT examples scored in the current evaluation run",
+  "threshold_metric": "per-dimension mean absolute score shift",
+  "threshold_score_points": 1.0,
+  "threshold_rationale": "One full score point is one step on the rubric's 0-to-5 score scale; this is an initial operational choice, not a threshold prescribed by the course spec.",
+  "limitations": "Only 36 held-out DRAFT rows across 6 ideas are available. The stored hosted-model labels are not human ground truth. Same-example model comparison is not temporal or population drift."
+}

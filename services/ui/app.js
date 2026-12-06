@@ -1,4 +1,6 @@
 let api = "";
+let apiConfigError = "";
+let apiConfigReady = Promise.resolve();
 let token = localStorage.getItem("idea-validator-token") || "";
 let activeRun = null;
 let lastIdea = null;
@@ -7,9 +9,42 @@ let evidenceById = {};
 
 const $ = (id) => document.getElementById(id);
 const message = (text, error = false) => {
-  $("message").textContent = text || "";
-  $("message").className = error ? "error" : "";
+  const target = $("auth-screen").hidden ? $("message") : $("auth-message");
+  target.textContent = text || "";
+  target.className = error ? "error" : "";
 };
+function routePage(page, updateHash = true) {
+  if (!token) {
+    $("auth-screen").hidden = false;
+    $("app-shell").hidden = true;
+    if (updateHash && location.hash !== "#/login") location.hash = "/login";
+    return;
+  }
+  const known = ["account", "discover", "validate", "verdict", "agents", "challenge", "history"];
+  const selected = known.includes(page) ? page : "account";
+  $("auth-screen").hidden = true;
+  $("app-shell").hidden = false;
+  document.querySelectorAll("[data-page]").forEach(view => { view.hidden = view.dataset.page !== selected; });
+  document.querySelectorAll("[data-route]").forEach(link => {
+    if (link.dataset.route === selected) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  if (updateHash && location.hash !== `#/${selected}`) location.hash = `/${selected}`;
+}
+function authOnly() {
+  $("auth-screen").hidden = false;
+  $("app-shell").hidden = true;
+}
+document.querySelectorAll("[data-route]").forEach(link => {
+  link.addEventListener("click", event => {
+    event.preventDefault();
+    routePage(link.dataset.route);
+  });
+});
+window.addEventListener("hashchange", () => {
+  const page = location.hash.replace(/^#\/?/, "").trim();
+  routePage(page === "login" ? "account" : page, false);
+});
 const profileFromForm = () => {
   const f = new FormData($("profile"));
   return {
@@ -25,12 +60,22 @@ const profileFromForm = () => {
 };
 
 async function call(path, options = {}) {
+  message(`Requesting ${path}…`);
+  await apiConfigReady;
+  if (apiConfigError) throw new Error(`Could not load API configuration: ${apiConfigError}`);
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${api}${path}`, { ...options, headers });
   const text = await response.text();
   let data;
   try { data = text ? JSON.parse(text) : {}; } catch { data = text; }
+  if (response.status === 401 && !path.startsWith("/auth/")) {
+    token = "";
+    localStorage.removeItem("idea-validator-token");
+    $("auth-notice").textContent = `API: ${api} · sign in again to continue`;
+    authOnly();
+    throw new Error("Your session expired. Sign in again, then retry.");
+  }
   if (!response.ok) throw new Error(typeof data === "string" ? data : JSON.stringify(data));
   return data;
 }
@@ -39,7 +84,22 @@ function formObject(form) { return Object.fromEntries(new FormData(form).entries
 function setToken(data) {
   token = data.access_token;
   localStorage.setItem("idea-validator-token", token);
-  message("Signed in.");
+  $("notice").textContent = `API: ${api} · session active`;
+  routePage("account");
+  message("Signed in. Set up or load your account profile to continue.");
+}
+async function completeSignIn(data) {
+  setToken(data);
+  try {
+    showProfile(await call("/profile"));
+    message("Signed in. Your saved profile is loaded.");
+  } catch (error) {
+    if (/profile not set|HTTP 404|\"status\":404/.test(error.message)) {
+      message("Account ready. Complete your profile and choose Save profile.");
+      return;
+    }
+    message(error.message, true);
+  }
 }
 function drawCard(title, data) {
   const element = document.createElement("article");
@@ -49,6 +109,23 @@ function drawCard(title, data) {
   const pre = document.createElement("pre");
   pre.textContent = JSON.stringify(data, null, 2);
   element.append(heading, pre);
+  return element;
+}
+function drawEvidence(item) {
+  const element = document.createElement("article");
+  element.className = "card";
+  addText(element, "h3", item.card_id || "Retrieved source");
+  addText(element, "p", `Evidence ID: ${item.evidence_id}`);
+  addText(element, "p", `Source recorded in this dataset: ${item.source || "unspecified"}`);
+  addText(element, "blockquote", item.quote || "No quote was returned.");
+  if (item.url) {
+    const link = document.createElement("a");
+    link.href = item.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Open source";
+    element.append(link);
+  } else addText(element, "p", "Original source URL is not present in the partner checkpoint.");
   return element;
 }
 function addText(parent, tag, text) {
@@ -100,7 +177,8 @@ async function challengeClaim(claim, evidenceId) {
       body: JSON.stringify({ claim, evidence_ids: [evidenceId], quote: evidence.quote }),
     });
     $("challenge-result").replaceChildren(drawCard("Claim check", result));
-    $("challenge").scrollIntoView({ behavior: "smooth", block: "center" });
+    routePage("challenge");
+    $("challenge-result").scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (error) { message(error.message, true); }
 }
 
@@ -110,9 +188,13 @@ function renderVerdict(data) {
   evidenceById = Object.fromEntries((card.evidence || data.evidence || []).map(item => [item.evidence_id, item]));
   const host = $("verdict");
   host.replaceChildren();
+  $("verdict-empty").hidden = true;
   const panel = document.createElement("article");
   panel.className = "card";
   addText(panel, "h3", `Verdict: ${verdict.verdict || data.status || "not returned"}`);
+  if (data.status === "failed" || data.error) {
+    addText(panel, "p", `Workflow error: ${data.error || "No error detail returned by the service."}`);
+  }
   if (verdict.score !== undefined) addText(panel, "p", `Weighted score: ${verdict.score}`);
   if (verdict.confidence !== undefined) addText(panel, "p", `Confidence: ${verdict.confidence}`);
   if (verdict.stability) addText(panel, "p", `Stability: ${verdict.stability}`);
@@ -120,18 +202,31 @@ function renderVerdict(data) {
 
   if (verdict.gates) {
     addText(panel, "h4", "Hard gates");
-    for (const [name, result] of Object.entries(verdict.gates)) addText(panel, "p", `${name}: ${result}`);
+    for (const [name, result] of Object.entries(verdict.gates)) {
+      addText(panel, "p", `${name}: ${result}`);
+      if (verdict.gate_details?.[name]) addText(panel, "p", verdict.gate_details[name]);
+    }
   }
   const weights = verdict.weights;
   if (weights) panel.append(drawCard("Weights", weights));
 
   const scores = card.scores || verdict.scores || [];
+  for (const fallback of (card.scoring_fallbacks || [])) {
+    addText(panel, "p", `Hosted scorer fallback used for ${fallback.dimension}: ${fallback.model} (local scorer: ${fallback.reason}).`);
+  }
   if (scores.length) {
     addText(panel, "h4", "Six dimensions");
     for (const score of scores) {
       const row = document.createElement("article");
       row.className = "card";
+      if (score.abstained) {
+        addText(row, "h4", `${score.dimension}: not scored`);
+        addText(row, "p", score.reason || "The scorer abstained for this dimension.");
+        panel.append(row);
+        continue;
+      }
       addText(row, "h4", `${score.dimension}: ${score.score}/5`);
+      if (score.model) addText(row, "p", `Scored by: ${score.model}`);
       if (score.confidence !== undefined) addText(row, "p", `Confidence: ${score.confidence}`);
       if (score.reason) addText(row, "p", score.reason);
       evidenceLinks(row, score.evidence_ids);
@@ -298,11 +393,17 @@ async function applyVersion2() {
 for (const id of ["register", "login"]) {
   $(id).addEventListener("submit", async event => {
     event.preventDefault();
-    try { setToken(await call(`/auth/${id}`, { method: "POST", body: JSON.stringify(formObject(event.target)) })); }
+    try { await completeSignIn(await call(`/auth/${id}`, { method: "POST", body: JSON.stringify(formObject(event.target)) })); }
     catch (error) { message(error.message, true); }
   });
 }
-$("logout").onclick = () => { token = ""; localStorage.removeItem("idea-validator-token"); message("Logged out."); };
+$("logout").onclick = () => {
+  token = "";
+  localStorage.removeItem("idea-validator-token");
+  location.hash = "/login";
+  authOnly();
+  message("You are signed out.");
+};
 $("load-profile").onclick = async () => {
   try { showProfile(await call("/profile")); message("Profile loaded."); }
   catch (error) { message(error.message, true); }
@@ -328,6 +429,32 @@ $("discover").addEventListener("submit", async event => {
       return drawCard(`${idea.name} · ${verdict.verdict || validation?.status || "not validated"}`, { reason, score: verdict.score, idea, validation });
     });
     $("discover-results").replaceChildren(...rows);
+    const evidence = result.retrieved_evidence || [];
+    $("retrieved-results").replaceChildren(...evidence.map(drawEvidence));
+    $("retrieved-panel").hidden = evidence.length === 0;
+    $("retrieved-limits").hidden = !evidence.some(item => item.source === "partner_checkpoint");
+    if (result.status === "failed") {
+      const detail = result.error || "The Discover workflow failed without an error detail.";
+      $("discover-results").replaceChildren(drawCard("Discover failed", { status: result.status, detail }));
+      message(`Discover failed: ${detail}`, true);
+    } else if (result.status === "awaiting_approval") {
+      message(result.question || "Discover is waiting for approval.");
+    } else if (rows.length === 0) {
+      if (evidence.length) {
+        $("discover-results").replaceChildren(drawCard("No new ideas proposed", {
+          status: result.status,
+          detail: "The workflow retrieved the evidence shown below, but the ideation step did not return a supported new idea.",
+          retrieved_evidence_count: evidence.length,
+        }));
+        message(`Retrieved ${evidence.length} evidence excerpt${evidence.length === 1 ? "" : "s"}; no new idea passed the workflow.`);
+      } else {
+        const detail = "The workflow found no evidence matching this niche in the current index. Try wording closer to the indexed card names or descriptions.";
+        $("discover-results").replaceChildren(drawCard("No matching evidence", { status: result.status, detail }));
+        message("Discover found no matching evidence in the Knowledge Base.", true);
+      }
+    } else {
+      message(`Discover completed: ${rows.length} idea${rows.length === 1 ? "" : "s"} returned; ${evidence.length} evidence excerpts retrieved.`);
+    }
     renderApproval(result);
     followRun(result.run_id);
   } catch (error) { message(error.message, true); }
@@ -341,6 +468,7 @@ $("validate").addEventListener("submit", async event => {
     const result = await call("/validate", { method: "POST", body: JSON.stringify({ idea: lastIdea, profile: lastProfile }) });
     activeRun = result.run_id;
     renderVerdict(result);
+    routePage("verdict");
     followRun(result.run_id);
   } catch (error) { message(error.message, true); }
 });
@@ -376,7 +504,37 @@ $("compare").onclick = async () => {
   } catch (error) { message(error.message, true); }
 };
 
-fetch("/runtime-config.json").then(response => response.json()).then(config => {
+apiConfigReady = fetch("/runtime-config.json").then(response => {
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}).then(config => {
   api = config.apiBaseUrl || "";
-  $("notice").textContent = `API: ${api || "same origin"}${token ? " · session active" : " · sign in to save profile or run workflows"}`;
-}).catch(error => { $("notice").textContent = `Runtime API configuration unavailable: ${error.message}`; });
+  const endpoint = api || "same origin";
+  $("auth-notice").textContent = `Connected to ${endpoint}. Sign in or create an account to continue.`;
+  $("notice").textContent = `API: ${endpoint}`;
+}).catch(error => {
+  apiConfigError = error.message;
+  $("auth-notice").textContent = `Runtime API configuration unavailable: ${error.message}`;
+});
+
+apiConfigReady.then(async () => {
+  if (apiConfigError) return authOnly();
+  if (!token) {
+    authOnly();
+    return;
+  }
+  try {
+    const response = await fetch(`${api}/profile`, { headers: { Authorization: `Bearer ${token}` } });
+    if (response.status === 401) throw new Error("Your saved session expired. Please sign in again.");
+    if (!response.ok && response.status !== 404) throw new Error(`Could not verify the saved session (HTTP ${response.status}).`);
+    if (response.ok) showProfile(await response.json());
+    $("notice").textContent = `API: ${api || "same origin"} · session active`;
+    const page = location.hash.replace(/^#\/?/, "").trim();
+    routePage(page === "login" ? "account" : page, false);
+  } catch (error) {
+    token = "";
+    localStorage.removeItem("idea-validator-token");
+    authOnly();
+    message(error.message, true);
+  }
+});
