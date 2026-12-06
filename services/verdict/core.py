@@ -193,6 +193,47 @@ def _confidence(scores: dict[str, dict[str, Any]], source_count: int) -> float:
 def evaluate(scores: list[dict[str, Any]], profile: dict[str, Any], config: dict[str, Any], *,
              gate_inputs: dict[str, Any] | None = None, challenges: list[dict[str, Any]] | None = None,
              idea_id: str = "", run_id: str = "", version: int = 1) -> dict[str, Any]:
+    abstentions = [item for item in scores if item.get("abstained") is True]
+    if abstentions:
+        weights = _weights(profile, config)
+        features = gate_inputs or {}
+        n_sources = features.get("n_sources")
+        n_platforms = features.get("n_platforms")
+        evidence_gate = "unknown" if n_sources is None or n_platforms is None else (
+            "pass" if n_sources >= 3 and n_platforms >= 2 else "fail"
+        )
+        missing = sorted({str(item.get("dimension", "unknown")) for item in abstentions})
+        ordered_scores = sorted(scores, key=lambda item: DIMENSIONS.index(item["dimension"]) if item.get("dimension") in DIMENSIONS else len(DIMENSIONS))
+        rubric_versions = sorted({str(item.get("rubric_version")) for item in scores if item.get("rubric_version")})
+        return {
+            "idea_id": idea_id,
+            "version": version,
+            "run_id": run_id,
+            "verdict": "INSUFFICIENT EVIDENCE",
+            "stability": "BORDERLINE",
+            "score": 0.0,
+            "confidence": 0.0,
+            "gates": {"evidence": evidence_gate, "scoring": "unknown"},
+            "gate_details": {
+                "evidence": "Evidence counts are unavailable." if evidence_gate == "unknown" else (
+                    f"Requires 3 sources on 2 platforms; found {n_sources} source(s) on {n_platforms} platform(s)."
+                    if evidence_gate == "fail" else "Evidence-count gate passed."
+                ),
+                "scoring": "No complete weighted score: scoring abstained for " + ", ".join(missing) + ".",
+            },
+            "weights": weights,
+            "thresholds": {"T_go": config["T_go"], "T_no": config["T_no"], "floor": config["floor"]},
+            "scores": ordered_scores,
+            "weakest_dimension": None,
+            "what_would_make_go": [],
+            "sensitivity": {"runs": 0, "flipped": 0, "flips": [], "reason": "Not computed because one or more dimensions abstained."},
+            "challenge_adjustments": {dimension: 0.0 for dimension in DIMENSIONS},
+            "versions": {
+                "engine": str(config.get("engine_version", "m11@v1")),
+                "rubrics": ",".join(rubric_versions) or "unavailable",
+                "profile_weights": str(config.get("weights_version", "weights@v1")),
+            },
+        }
     by_dimension = _scores_by_dimension(scores)
     weights = _weights(profile, config)
     deductions = _adjust_challenges(by_dimension, challenges or [])

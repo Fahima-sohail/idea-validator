@@ -1,0 +1,21 @@
+status,query_id,query,expected_card_id
+PROVISIONAL,q01,"Find a bilingual AI encyclopedia with runnable Python examples for deep learning, reinforcement learning, and agents.",card_b52cf99e34ce5d2501debd80
+PROVISIONAL,q02,"Which project has English and Chinese AI topics with checked code examples?",card_b52cf99e34ce5d2501debd80
+PROVISIONAL,q03,"Find the GitHub card whose project name is pmdc.",card_5ed81b7da5feced3f4e1fe0a
+PROVISIONAL,q04,"Search for the exact project named pmdc.",card_5ed81b7da5feced3f4e1fe0a
+PROVISIONAL,q05,"Find the Telegram store bot that manages digital inventory.",card_d6b71668f8ce47f4a3d28157
+PROVISIONAL,q06,"Which project helps manage a Telegram shop's digital products and stock?",card_d6b71668f8ce47f4a3d28157
+PROVISIONAL,q07,"Find an Android module intended to reduce heat and battery problems.",card_84d556a97d43ab0d01ea3862
+PROVISIONAL,q08,"Search for HyperCool, the Android kernel module for heat and battery fixes.",card_84d556a97d43ab0d01ea3862
+PROVISIONAL,q09,"Look up the project named P4_DDoS.",card_3730a4cfdf501c8262bbf8f1
+PROVISIONAL,q10,"Find the GitHub repository called P4_DDoS.",card_3730a4cfdf501c8262bbf8f1
+PROVISIONAL,q11,"Find an aggregated, deduplicated list of technology internships and new graduate roles.",card_70772b1852e5bf1a65ef2d18
+PROVISIONAL,q12,"Search for the internship list covering 2027 and 2028 roles.",card_70772b1852e5bf1a65ef2d18
+PROVISIONAL,q13,"Find a read-only mirror of blocklists maintained by SEAL.",card_1b9d0438f93f11556e70dc12
+PROVISIONAL,q14,"Which GitHub project mirrors SEAL's blocklists?",card_1b9d0438f93f11556e70dc12
+PROVISIONAL,q15,"Find the project named djy.",card_4bf971cc2ffd976758d8f662
+PROVISIONAL,q16,"Search the GitHub cards for the exact name djy.",card_4bf971cc2ffd976758d8f662
+PROVISIONAL,q17,"Find a quantum repository engine that routes by name across hundreds of repositories.",card_21df3e2ca8ac7c8c2ae35036
+PROVISIONAL,q18,"Search for Q187x5, the offline Python quantum repository engine.",card_21df3e2ca8ac7c8c2ae35036
+PROVISIONAL,q19,"Find software that stops MG car charging at a chosen level such as 80 percent.",card_79d78dff33c039992c5798d2
+PROVISIONAL,q20,"Search for an MG charging automation using solar and MQTT integrations.",card_79d78dff33c039992c5798d2

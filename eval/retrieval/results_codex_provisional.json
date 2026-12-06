@@ -1,0 +1,387 @@
+{
+  "evaluation_status": "PROVISIONAL",
+  "query_set": "eval/retrieval/queries_codex_provisional.csv",
+  "query_set_status": "PROVISIONAL; Codex-authored from the available raw GitHub rows; not human-reviewed",
+  "endpoint": "http://127.0.0.1:18006",
+  "limit": 10,
+  "evaluated_at": "2026-12-06T06:36:14.936876+00:00",
+  "coverage": {
+    "total_cards": 10,
+    "matched_evidence": 10,
+    "sources_in_results": {
+      "github": 10
+    },
+    "cards_by_source": {
+      "github": 10
+    }
+  },
+  "metrics": {
+    "queries": 20,
+    "recall_at_5": 1.0,
+    "mean_reciprocal_rank_at_10": 0.8958333333333334,
+    "valid_card_id_rate": 1.0,
+    "mean_latency_ms": 474.37
+  },
+  "results": [
+    {
+      "query_id": "q01",
+      "expected_card_id": "card_b52cf99e34ce5d2501debd80",
+      "returned_card_ids": [
+        "card_b52cf99e34ce5d2501debd80",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_79d78dff33c039992c5798d2",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_5ed81b7da5feced3f4e1fe0a"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 1193.13
+    },
+    {
+      "query_id": "q02",
+      "expected_card_id": "card_b52cf99e34ce5d2501debd80",
+      "returned_card_ids": [
+        "card_b52cf99e34ce5d2501debd80",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_79d78dff33c039992c5798d2",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_3730a4cfdf501c8262bbf8f1"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 389.3
+    },
+    {
+      "query_id": "q03",
+      "expected_card_id": "card_5ed81b7da5feced3f4e1fe0a",
+      "returned_card_ids": [
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_79d78dff33c039992c5798d2"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 596.99
+    },
+    {
+      "query_id": "q04",
+      "expected_card_id": "card_5ed81b7da5feced3f4e1fe0a",
+      "returned_card_ids": [
+        "card_84d556a97d43ab0d01ea3862",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_79d78dff33c039992c5798d2",
+        "card_70772b1852e5bf1a65ef2d18"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 574.16
+    },
+    {
+      "query_id": "q05",
+      "expected_card_id": "card_d6b71668f8ce47f4a3d28157",
+      "returned_card_ids": [
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_79d78dff33c039992c5798d2",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_5ed81b7da5feced3f4e1fe0a"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 228.41
+    },
+    {
+      "query_id": "q06",
+      "expected_card_id": "card_d6b71668f8ce47f4a3d28157",
+      "returned_card_ids": [
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_79d78dff33c039992c5798d2",
+        "card_5ed81b7da5feced3f4e1fe0a"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 399.45
+    },
+    {
+      "query_id": "q07",
+      "expected_card_id": "card_84d556a97d43ab0d01ea3862",
+      "returned_card_ids": [
+        "card_84d556a97d43ab0d01ea3862",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_79d78dff33c039992c5798d2",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_d6b71668f8ce47f4a3d28157"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 602.5
+    },
+    {
+      "query_id": "q08",
+      "expected_card_id": "card_84d556a97d43ab0d01ea3862",
+      "returned_card_ids": [
+        "card_84d556a97d43ab0d01ea3862",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_79d78dff33c039992c5798d2",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_5ed81b7da5feced3f4e1fe0a"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 594.59
+    },
+    {
+      "query_id": "q09",
+      "expected_card_id": "card_3730a4cfdf501c8262bbf8f1",
+      "returned_card_ids": [
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_79d78dff33c039992c5798d2"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 503.91
+    },
+    {
+      "query_id": "q10",
+      "expected_card_id": "card_3730a4cfdf501c8262bbf8f1",
+      "returned_card_ids": [
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_79d78dff33c039992c5798d2"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 396.6
+    },
+    {
+      "query_id": "q11",
+      "expected_card_id": "card_70772b1852e5bf1a65ef2d18",
+      "returned_card_ids": [
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_79d78dff33c039992c5798d2"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 503.24
+    },
+    {
+      "query_id": "q12",
+      "expected_card_id": "card_70772b1852e5bf1a65ef2d18",
+      "returned_card_ids": [
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_79d78dff33c039992c5798d2",
+        "card_3730a4cfdf501c8262bbf8f1"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 395.2
+    },
+    {
+      "query_id": "q13",
+      "expected_card_id": "card_1b9d0438f93f11556e70dc12",
+      "returned_card_ids": [
+        "card_1b9d0438f93f11556e70dc12",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_79d78dff33c039992c5798d2",
+        "card_5ed81b7da5feced3f4e1fe0a"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 275.52
+    },
+    {
+      "query_id": "q14",
+      "expected_card_id": "card_1b9d0438f93f11556e70dc12",
+      "returned_card_ids": [
+        "card_1b9d0438f93f11556e70dc12",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_79d78dff33c039992c5798d2"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 399.91
+    },
+    {
+      "query_id": "q15",
+      "expected_card_id": "card_4bf971cc2ffd976758d8f662",
+      "returned_card_ids": [
+        "card_4bf971cc2ffd976758d8f662",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_79d78dff33c039992c5798d2",
+        "card_d6b71668f8ce47f4a3d28157"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 224.09
+    },
+    {
+      "query_id": "q16",
+      "expected_card_id": "card_4bf971cc2ffd976758d8f662",
+      "returned_card_ids": [
+        "card_84d556a97d43ab0d01ea3862",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_79d78dff33c039992c5798d2"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 275.62
+    },
+    {
+      "query_id": "q17",
+      "expected_card_id": "card_21df3e2ca8ac7c8c2ae35036",
+      "returned_card_ids": [
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_79d78dff33c039992c5798d2",
+        "card_5ed81b7da5feced3f4e1fe0a"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 425.54
+    },
+    {
+      "query_id": "q18",
+      "expected_card_id": "card_21df3e2ca8ac7c8c2ae35036",
+      "returned_card_ids": [
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_79d78dff33c039992c5798d2",
+        "card_5ed81b7da5feced3f4e1fe0a"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 301.23
+    },
+    {
+      "query_id": "q19",
+      "expected_card_id": "card_79d78dff33c039992c5798d2",
+      "returned_card_ids": [
+        "card_79d78dff33c039992c5798d2",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_3730a4cfdf501c8262bbf8f1",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_70772b1852e5bf1a65ef2d18"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 605.31
+    },
+    {
+      "query_id": "q20",
+      "expected_card_id": "card_79d78dff33c039992c5798d2",
+      "returned_card_ids": [
+        "card_79d78dff33c039992c5798d2",
+        "card_84d556a97d43ab0d01ea3862",
+        "card_21df3e2ca8ac7c8c2ae35036",
+        "card_b52cf99e34ce5d2501debd80",
+        "card_d6b71668f8ce47f4a3d28157",
+        "card_70772b1852e5bf1a65ef2d18",
+        "card_5ed81b7da5feced3f4e1fe0a",
+        "card_4bf971cc2ffd976758d8f662",
+        "card_1b9d0438f93f11556e70dc12",
+        "card_3730a4cfdf501c8262bbf8f1"
+      ],
+      "expected_in_top_5": true,
+      "latency_ms": 602.75
+    }
+  ]
+}

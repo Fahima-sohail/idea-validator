@@ -14,4 +14,4 @@ Screenshots are evidence for the submission requirements in Project §6(3). Capt
 - [ ] Real trace, M13 dashboard, and drift report.
 - [ ] Real retrieval result and fine-tuning comparison.
 
-Current infrastructure implementation has not been run against a live cluster; take cluster and CI screenshots only after executing the documented steps. Data-dependent evidence remains pending until the HN/KB work and fine-tuning evaluation are complete.
+On 2026-12-06 the local Kind cluster was checked live: all 15 deployments (14 application services plus Redis) were 1/1 ready, Postgres accepted connections, the NetworkPolicy script passed, and rollout/undo evidence was saved as text. Capture screenshots manually from the actual terminal/Jenkins/GitHub browser for the items above; none are attached by this Codex run. Hosted CI/Jenkins settings and data-dependent UI/verdict evidence still need their own real runs.

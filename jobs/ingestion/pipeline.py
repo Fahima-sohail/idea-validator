@@ -221,3 +221,45 @@ class IngestionPipeline:
         if dropped_by_reason:
             LOGGER.info("ingestion_drop_summary source=%s counts=%s", source, dict(sorted(dropped_by_reason.items())))
         return {"added": len(inserted_rows), "dropped": dropped}
+
+
+def backfill_missing_chunks(pipeline: IngestionPipeline) -> dict[str, int]:
+    """Index existing card text when exact source provenance exists but chunks do not."""
+    missing_chunks = ~select(CardChunk.id).where(CardChunk.card_id == Card.id).exists()
+    with Session(pipeline.engine) as db:
+        rows = db.execute(
+            select(Card, CardSource)
+            .outerjoin(CardSource, CardSource.card_id == Card.id)
+            .where(missing_chunks)
+            .order_by(Card.id, CardSource.platform, CardSource.url)
+        ).all()
+
+    cards: dict[str, tuple[Card, CardSource | None]] = {}
+    for card, source in rows:
+        cards.setdefault(card.id, (card, source))
+    without_source = sum(source is None for _card, source in cards.values())
+    pending = [
+        (card, source, _chunks(card.full_text))
+        for card, source in cards.values()
+        if source is not None and _chunks(card.full_text)
+    ]
+    parts = [part for _card, _source, chunks in pending for part in chunks]
+    vectors = pipeline._embed(parts) if parts else []
+
+    vector_index = 0
+    with Session(pipeline.engine) as db:
+        for card, source, chunks in pending:
+            assert source is not None
+            for index, part in enumerate(chunks, start=1):
+                chunk_id = f"{card.id}#c{index}"
+                pipeline.vector_store.upsert(chunk_id, part, vectors[vector_index])
+                vector_index += 1
+                db.add(CardChunk(id=chunk_id, card_id=card.id, chunk_no=index, text=part,
+                                 source=source.platform, url=source.url, published_at=card.published_at))
+        db.commit()
+
+    return {
+        "cards_indexed": len(pending),
+        "chunks_indexed": len(parts),
+        "cards_without_source": without_source,
+    }

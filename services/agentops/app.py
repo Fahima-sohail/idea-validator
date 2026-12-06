@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from datetime import UTC, datetime
 from pathlib import Path
@@ -91,6 +92,25 @@ def metrics() -> dict[str, Any]:
         except Exception as exc:
             raise HTTPException(status_code=500, detail=f"could not read trace file ({type(exc).__name__})") from exc
     return calculate_metrics(records)
+
+
+@app.get("/evaluation")
+def evaluation() -> dict[str, Any]:
+    path = os.environ.get("AGENTOPS_EVALUATION_REPORT_PATH")
+    if not path:
+        return {"evaluation_status": "PENDING",
+                "detail": "No evaluation report is configured; this does not mean zero performance."}
+    try:
+        with open(path, encoding="utf-8") as report_file:
+            report = json.load(report_file)
+    except FileNotFoundError:
+        return {"evaluation_status": "PENDING",
+                "detail": "The configured evaluation report file is not present yet."}
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=503, detail=f"evaluation report unavailable ({type(exc).__name__})") from exc
+    if not isinstance(report, dict):
+        raise HTTPException(status_code=503, detail="evaluation report must contain a JSON object")
+    return report
 
 
 @app.get("/dashboard", response_class=FileResponse)

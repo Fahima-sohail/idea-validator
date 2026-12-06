@@ -3,9 +3,14 @@
 ## P1-6 Knowledge Base and ingestion
 
 - **Guide §3 (M6 `/search`):** The Guide says “query with filters” but gives no request/response envelope or exact filter field names. Added `SearchRequest`/`SearchResponse` with `query`, `date_from`, `date_to`, `source`, `niche`, `limit`, and evidence/freshness/coverage; documented in `docs/api/m6.md`.
-- **Project §4 (M6):** The project requires retrieval quality on at least 20 hand-written queries but does not give a ranking formula. Implemented vector plus FTS5 reciprocal rank fusion; evaluate and tune with 20 real-card queries before calling quality measured.
+- **Project §4 (M6):** The project requires retrieval quality on at least 20 hand-written queries but does not give a ranking formula. Implemented vector plus FTS5 reciprocal rank fusion. A provisional 20-query functional run exists, but its queries were authored by Codex and its corpus is only 10 GitHub cards; the team should review the queries and repeat on a representative corpus before calling quality measured.
 - **Project §4 (M6i):** The target is at least 1,500 cards from at least 3 sources. Current raw snapshot contains only 10 GitHub rows. HN requests are denied by the M5 robots policy and Product Hunt returned HTTP 401; successful collection requires a valid `PRODUCTHUNT_TOKEN` and a permitted official-source path for HN. No cards were fabricated.
 - **Guide §2 and Project §4 (M6i):** Chosen model BAAI/bge-small-en-v1.5 is listed by FastEmbed as 384-dimensional and 0.067 GB. A real embedding attempt failed because this environment cannot resolve `huggingface.co`; the model must be downloaded into ignored `.cache/fastembed` on a network-enabled machine before production ingestion/search readiness can be verified. See `docs/decisions/001-kb-stack.md`.
+
+## Partner checkpoint retrieval (2026-12-06)
+
+- **Project §3.1; Guide §3 (M8/M6):** The PR #20 checkpoint has exact card IDs and evidence excerpts but no original source URL/platform metadata. Added a clearly labeled `partner_checkpoint` excerpt index for local Discover and `retrieved_evidence` in the M8 response so exact retrieval hits remain visible even when no idea is proposed. The original source links and full source corpus are still needed for complete M6 provenance; do not report this excerpt index as the full partner collection or representative retrieval evaluation.
+- **Project §3.1:** The Guide names Discover's behavior but does not define an evidence array on its response. `retrieved_evidence` is an ADDED response field that exposes the exact M6 hits to the UI; confirm this envelope with the team if strict API conformance is required.
 
 ## P1-7 Niche and Trend Analyst
 
@@ -22,11 +27,14 @@
 - **Guide §9.1:** The vector-store product and M6 persistence contract are not defined in this checkout. Add a vector database only after M6 is selected/merged.
 - **Guide §9.2:** The example Scout CronJob uses `--source hn`, but the current M4 service is a stub and its command contract is unavailable. Do not schedule it until M4 implements and documents that CLI.
 - **Guide §9.1 and Figure 3:** Ingress class, hostnames, and DNS/TLS are cluster-specific and not defined. The sample Ingress hosts need confirmation for the actual cluster/controller.
-- **Guide §8:** Retrieval quality thresholds and a real evaluation dataset are absent because Hacker News/M6 data is pending. The CI job marks this quality gate `STUB:` rather than reporting fabricated results.
-- **Project §4 M13, Guide §7/§10:** Evaluation and drift schemas/baselines are not defined and labelled data is absent. Dashboard evaluation/drift reporting and nightly evaluation remain `STUB:`.
+- **Guide §8:** Retrieval quality thresholds and the required hand-written query provenance are not specified. A local 20-query retrieval run exists in `eval/retrieval/results_codex_provisional.json`, but its queries were authored provisionally by Codex against only the 10 currently available GitHub cards; it is a functional check, not the required real-corpus retrieval-quality evaluation. See Guide §6.1 for the corpus/data prerequisites.
+- **Project §4 M13, Guide §§7 and 10:** The spec asks for evaluation/drift reports but does not define a baseline or drift threshold. On 2026-12-06 the user approved a provisional reference baseline: stored `openai/gpt-oss-20b` DRAFT scores compared with the fine-tuned model on the same held-out rows in `eval/labelled/results_finetuned_vs_hosted_draft.json`. The initial operational threshold is a per-dimension mean absolute score shift of 1.0 point (one full rubric score step); it is an explicit project choice, not a course-prescribed value. The report is labeled `PROVISIONAL_ALERT` when any dimension meets/exceeds that threshold. This same-example model comparison is not temporal/population drift and is not human-ground-truth accuracy: the 36 rows span 6 ideas and are unchecked DRAFT labels. Revisit the policy when human-checked labels and multiple dated evaluation windows are available.
 - **Guide §9.1:** The GHCR image namespace in the workflow is based on the configured repository owner. Confirm package visibility and Jenkins credentials before publishing/deploying.
 
 ## P1-8 scorer
+
+- **Guide §3 (M5 `/fetch`, M9 `/validate`, M10 `/score`):** The Guide does not specify an automatic scorer failover contract or hosted-provider hostname/auth policy. Added M9 local-first scoring with hosted fallback through M5; the current exact API allow-list is `api.groq.com`, and M5 attaches the configured key only for the exact `LLM_BASE_URL` host. A local-score timeout is 60 seconds and hosted API timeout is 90 seconds by default. Fallback model/provider is exposed in validation output and the UI. Confirm these operational choices; no fallback is attempted if the provider is unconfigured or the returned JSON/evidence IDs fail validation.
+- **Guide §3 (M5/M8):** Compose routes M8 hosted prompts through M5, using the M3 run ID for fetch-budget accounting; the API key remains only in M5. M8 requests JSON mode and retries one malformed response with a schema reminder. The provider API and same per-run budget apply. Discover-stage timeout defaults may need tuning if hosted rate limits require long `Retry-After` delays.
 
 - **Project §4 (M9), Project §5.1 (six dimensions), Guide §3 (M10 `/score`), Guide §10:** M9 names four scorers but the verdict has six dimensions. Implemented a fifth scorer group for Learning, as requested. Confirm whether Learning should remain a separate fifth scorer.
 - **Guide §3 (M10 `/score`):** The request only specifies rubric, idea and evidence, but M9 must send computed features. Added optional `computed_features` to `ScoreRequest` and service calls. Confirm this contract addition.
@@ -34,6 +42,7 @@
 - **Project §5.1 and Guide §10:** The current raw snapshot is only 10 GitHub rows and not a set of 1,500 indexed cards. Rubric examples tied to real source card ids, all-level worked examples and the required draft labels remain pending sufficient real KB data.
 - **Guide §3 (M6 `/search`), Guide §3 (M10 `/score`):** The M6 request/response envelope is now in `libs/schemas/models.py` and `docs/api/m6.md`; those request/response field names were added because the Guide does not list them. M9 currently sends `{"query": ...}` and accepts `evidence` or `items`; verify the integration after merging M6.
 - **Guide §6.2:** Hosted endpoint protocol is unspecified. M10 currently assumes OpenAI-compatible `POST {LLM_BASE_URL}/chat/completions` with `LLM_API_KEY` and `LLM_MODEL`.
+- **Guide §6.2:** The Colab notebook records the actual PyTorch version in the generated `settings.json`; use that exact `torch` value as the local image build argument. The local CPU image loads successfully, but one real DRAFT-row score request exceeded 300 seconds and a 128-token retry exceeded 240 seconds. The scorer now selects MPS for native Apple Silicon if available; its PyTorch wheel was not installed in this session, so MPS is unverified. The response model label defaults to `qwen2.5-1.5b-instruct-lora-264` to distinguish this fine-tuned artifact from the base model.
 - **Guide §3 (M9 `/validate`):** Added optional evidence on the existing M9 request so M3 can do the distinct evidence-retrieval workflow step; if omitted, M9 still searches M6 itself.
 - **Project §4 (M9):** Implemented operational feature proxies from evidence text. `n_sources` counts distinct card ids, `n_platforms` counts source labels, trend growth remains null without persisted dated M7 statistics, and risk/competition/language features are keyword counts. Review these proxies before interpreting scores.
 
@@ -48,7 +57,7 @@
 ## P1-10 AgenticOps and orchestrator
 
 - **Guide §2.3 and §7:** The trace example has no page count or explicit fallback/approval/injection metric signal fields. Added `pages` and `signals` to the shared trace record so M13 can enforce page caps and report the requested counters.
-- **Guide §7:** The spec requires token, page, step and cost caps but gives no numerical values. `config/agentops.yaml` leaves them unset; AgenticOps `/ready` and budget checks remain unavailable until the team sets positive limits.
+- **Guide §7:** The spec requires token, page, step and cost caps but gives no numerical values. Temporary local-cluster values of 20,000 tokens, 25 pages, 50 steps and $1.00 are set in `config/agentops.yaml` and `k8s/base/configmaps.yaml` to make M13 readiness/budget checks operational. These are implementation defaults, not spec values; the team must approve or replace them before treating budgets as project policy.
 - **Guide §2.3 and Figure 1:** M2's migration now combines the Figure 1 trace summary columns with the per-step `TraceRecord` fields used by M13. Confirm this combined schema against the deployed database before merging both services.
 - **Guide §3 (M13), Guide §7:** Added `/budget/check` for M3 preflight; no budget-check endpoint or request shape is specified in the Guide.
 - **Project §3.2 and Guide §3:** Added M3 `/validate`, `/validate/version2` requests and `changes_result` on clarifying questions. The caller marks whether the missing answer can affect the verdict; M3 asks only marked questions.
@@ -76,7 +85,7 @@
 ## P1-13 Containers and smoke test
 
 - **Guide §§4.3–4.4:** M2/Profile, M4/Scouts, M5/Tools, M6/KB, M7/Analyst, and M11/Verdict implementations were absent at initial containerization. M2, M4, M5, M6, M7 code and M11 now have feature-branch implementations. M6 needs BGE model weights and real input before retrieval is ready; M7 needs real cards. Merge the implemented branches and rebuild before accepting a Validate run.
-- **Guide §7:** M13's config has no numeric budget limits because the spec gives none. Its `/ready` remains unavailable until the team selects positive limits; no values were invented for Compose.
+- **Guide §7:** M13's local configuration uses provisional positive cap values to unblock readiness; the spec supplies no numeric values, so team approval remains open.
 - **Guide §4.4:** Docker build context is the repository root so service images can copy shared schemas and code. Root `.dockerignore` is the active ignore file for Compose builds; each service also has `.dockerignore` for direct service-context builds.
 - **Guide §4.3:** Compose contains PostgreSQL and Redis plus all 14 app service names; M2 uses both stores, while M1's rate limiter and M3/M6 cache clients still need multi-replica/shared-cache integration.
 

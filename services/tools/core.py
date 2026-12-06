@@ -130,6 +130,7 @@ class ToolLayer:
     def __init__(self, config: dict[str, Any], *, cache_dir: Path | str | None = None, base_url: str | None = None):
         self.config = config
         self.allowed_domains = {str(domain).casefold().rstrip(".") for domain in config.get("allowed_domains", [])}
+        self.api_domains = {str(domain).casefold().rstrip(".") for domain in config.get("api_domains", [])}
         self.rate_limits = config.get("rate_limits", {})
         self.cache_ttl = float(config.get("cache_ttl_seconds", 3600))
         self.page_budget = int(config.get("per_run_page_budget", 10))
@@ -209,12 +210,18 @@ class ToolLayer:
         headers = {"User-Agent": self.user_agent, "Accept": "application/json, text/plain, text/html;q=0.9, */*;q=0.8"}
         if host == "api.producthunt.com" and os.environ.get("PRODUCTHUNT_TOKEN"):
             headers["Authorization"] = f"Bearer {os.environ['PRODUCTHUNT_TOKEN']}"
+        llm_base = os.environ.get("LLM_BASE_URL", "")
+        llm_host = (urlsplit(llm_base).hostname or "").casefold().rstrip(".")
+        llm_key = os.environ.get("LLM_API_KEY", "")
+        if host in self.api_domains and llm_host == host and llm_key:
+            headers["Authorization"] = f"Bearer {llm_key}"
         return headers
 
-    async def _request(self, method: str, url: str, host: str, body: Any = None) -> httpx.Response:
+    async def _request(self, method: str, url: str, host: str, body: Any = None,
+                       timeout_seconds: float | None = None) -> httpx.Response:
         self._rate_check(host)
         headers = self._auth_headers(host)
-        async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=False) as client:
+        async with httpx.AsyncClient(timeout=timeout_seconds or self.timeout, follow_redirects=False) as client:
             try:
                 response = await client.request(method, url, headers=headers, json=body if method == "POST" else None)
             except httpx.HTTPError as exc:
@@ -285,10 +292,11 @@ class ToolLayer:
         with self._lock:
             self._counts["fetches"] += 1
 
-        robots = await self._robots_text(parsed, host)
         full_url = parsed.geturl()
-        if not self._can_fetch(robots, self.user_agent, full_url):
-            raise RobotsDenied(f"robots.txt disallows path {parsed.path}")
+        if host not in self.api_domains:
+            robots = await self._robots_text(parsed, host)
+            if not self._can_fetch(robots, self.user_agent, full_url):
+                raise RobotsDenied(f"robots.txt disallows path {parsed.path}")
 
         cache_path = self._cache_path(method, full_url, body)
         cached = self._read_cache(cache_path)
@@ -297,7 +305,7 @@ class ToolLayer:
                 self._counts["cache_hits"] += 1
             return {**cached, "cache_hit": True}
 
-        response = await self._request(method, full_url, host, body)
+        response = await self._request(method, full_url, host, body, request.get("timeout_seconds"))
         if not 200 <= response.status_code < 300:
             raise UpstreamFailure(f"upstream returned HTTP {response.status_code}")
         sanitized_body, removed = self._sanitize_response(response)

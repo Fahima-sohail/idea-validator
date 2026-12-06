@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -53,6 +54,21 @@ class ApprovalRequest(BaseModel):
 
 
 app = FastAPI(title="M1 Gateway")
+_cors_origins = [
+    origin.strip()
+    for origin in os.environ.get(
+        "GATEWAY_CORS_ORIGINS",
+        "http://localhost:18080,http://127.0.0.1:18080",
+    ).split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 _run_results: dict[str, dict[str, Any]] = {}
 _users_by_token: dict[str, str] = {}
 _rate_events: dict[str, deque[float]] = defaultdict(deque)
@@ -146,10 +162,11 @@ async def _profile_request(method: str, path: str, body: Any = None) -> Any:
     return response.json() if response.content else {}
 
 
-async def _request(service_env: str, default: str, path: str, method: str = "GET", body: Any = None) -> Any:
+async def _request(service_env: str, default: str, path: str, method: str = "GET", body: Any = None,
+                   timeout: float = 20) -> Any:
     base = os.environ.get(service_env, default).rstrip("/")
     try:
-        async with httpx.AsyncClient(timeout=20) as client:
+        async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.request(method, f"{base}{path}", json=body)
             response.raise_for_status()
             return response.json() if response.content else {}
@@ -200,7 +217,10 @@ async def validate(request: ValidateRunRequest, user_id: str = Depends(current_u
     if profile is None:
         raise HTTPException(status_code=409, detail="save a profile before Validate")
     body = request.model_copy(update={"profile": StudentProfile.model_validate(profile)}).model_dump(mode="json")
-    result = await _request("ORCHESTRATOR_BASE_URL", "http://orchestrator:8000", "/validate", "POST", body)
+    result = await _request(
+        "ORCHESTRATOR_BASE_URL", "http://orchestrator:8000", "/validate", "POST", body,
+        timeout=float(os.environ.get("GATEWAY_VALIDATE_TIMEOUT_SECONDS", "270")),
+    )
     _run_results[result["run_id"]] = {"kind": "validate", **result}
     return result
 

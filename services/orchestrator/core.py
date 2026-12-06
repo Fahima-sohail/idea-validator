@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import os
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -124,7 +125,8 @@ class ValidateWorkflow:
 
     async def _call(self, stage: str, agent: str, tool: str, request: Any,
                     function: Callable[[], Awaitable[Any]], *, pages: int = 0,
-                    kind: str = "tool_call") -> Any:
+                    kind: str = "tool_call", timeout_seconds: float = 8,
+                    retries: int = 1) -> Any:
         if not await self._budget(pages=pages):
             await self._trace("orchestrator", "decision", None, {"stage": stage},
                               {"status": "awaiting_approval", "reason": "run budget reached"})
@@ -132,7 +134,8 @@ class ValidateWorkflow:
         attempts: list[int] = []
         started = time.perf_counter()
         try:
-            result = await retry_call(function, on_retry=attempts.append)
+            result = await retry_call(function, timeout_seconds=timeout_seconds,
+                                      retries=retries, on_retry=attempts.append)
         except Exception as exc:
             elapsed = int((time.perf_counter() - started) * 1000)
             await self._trace(agent, kind, tool, request, {}, retries=len(attempts),
@@ -187,7 +190,9 @@ class ValidateWorkflow:
             validation_req = {"idea": idea, "profile": profile, "evidence": evidence}
             validation = await self._call(
                 "validation", "validators", "validate", validation_req,
-                lambda: self.services.validate(idea, profile, evidence), kind="llm_call",
+                lambda: self.services.validate(idea, profile, evidence, run_id=self._run_id), kind="llm_call",
+                timeout_seconds=float(os.environ.get("ORCHESTRATOR_VALIDATE_TIMEOUT_SECONDS", "260")),
+                retries=0,
             )
             self._snapshot.validation = validation.model_dump(mode="json") if hasattr(validation, "model_dump") else validation
             await self._trace("validators", "decision", None, {"stage": "features"},
@@ -200,7 +205,8 @@ class ValidateWorkflow:
             self._snapshot.preliminary_verdict = preliminary
             objections = await self._call(
                 "challenge", "skeptic", "challenge", {"idea": idea.id, "evidence": [item.evidence_id for item in evidence]},
-                lambda: self.skeptic.challenge(idea, evidence), kind="llm_call",
+                lambda: self.skeptic.challenge(idea, evidence, run_id=self._run_id), kind="llm_call",
+                timeout_seconds=float(os.environ.get("M8_TIMEOUT_SECONDS", "90")), retries=0,
             )
             self._snapshot.objections = objections
             accepted = []
@@ -226,6 +232,7 @@ class ValidateWorkflow:
                 "idea": idea.model_dump(mode="json"),
                 "verdict": verdict, "scores": self._snapshot.validation.get("scores", []),
                 "features": self._snapshot.validation.get("features", {}),
+                "scoring_fallbacks": self._snapshot.validation.get("fallbacks", []),
                 "evidence": [item.model_dump(mode="json") for item in evidence],
                 "accepted_objections": accepted,
             }
@@ -273,7 +280,7 @@ class ValidateWorkflow:
             if "validation" in affected_set:
                 validation = await self._call(
                     "validation", "validators", "validate", {"idea": idea, "profile": profile},
-                    lambda: self.services.validate(idea, profile, snapshot.evidence), kind="llm_call",
+                    lambda: self.services.validate(idea, profile, snapshot.evidence, run_id=self._run_id), kind="llm_call",
                 )
                 snapshot.validation = validation.model_dump(mode="json") if hasattr(validation, "model_dump") else validation
                 await self._trace("validators", "decision", None, {"stage": "features"},
@@ -287,7 +294,8 @@ class ValidateWorkflow:
             if "challenge" in affected_set:
                 snapshot.objections = await self._call(
                     "challenge", "skeptic", "challenge", {"idea": idea.id, "evidence": [item.evidence_id for item in snapshot.evidence]},
-                    lambda: self.skeptic.challenge(idea, snapshot.evidence), kind="llm_call",
+                    lambda: self.skeptic.challenge(idea, snapshot.evidence, run_id=self._run_id), kind="llm_call",
+                    timeout_seconds=float(os.environ.get("M8_TIMEOUT_SECONDS", "90")), retries=0,
                 )
                 snapshot.accepted_objections = []
                 if snapshot.objections:
@@ -310,6 +318,7 @@ class ValidateWorkflow:
                 "idea": idea.model_dump(mode="json"),
                 "verdict": snapshot.verdict, "scores": snapshot.validation.get("scores", []),
                 "features": snapshot.validation.get("features", {}),
+                "scoring_fallbacks": snapshot.validation.get("fallbacks", []),
                 "evidence": [item.model_dump(mode="json") for item in snapshot.evidence],
                 "accepted_objections": snapshot.accepted_objections,
             }

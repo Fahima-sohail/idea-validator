@@ -1,0 +1,40 @@
+Local Kind cluster: idea-validator
+Checked: 2026-12-06
+
+Deployment snapshot (`kubectl get deployments -n idea-validator -o custom-columns=NAME:.metadata.name,READY:.status.readyReplicas,DESIRED:.spec.replicas`):
+agentops 1 1
+analyst 1 1
+critic 1 1
+gateway 1 1
+ideation 1 1
+kb 1 1
+orchestrator 1 1
+profile 1 1
+redis 1 1
+scorer 1 1
+scouts 1 1
+tools 1 1
+ui 1 1
+validators 1 1
+verdict 1 1
+
+Direct per-service probes: gateway, ui, profile, orchestrator, scouts, tools, kb,
+analyst, ideation, validators, scorer, verdict, critic, agentops returned
+/health HTTP 200 and /ready HTTP 200. Postgres: `/var/run/postgresql:5432 - accepting connections`.
+
+NetworkPolicy script output:
+DNS_OK
+BLOCKED: URLError
+command terminated with exit code 23
+PASS: public egress is blocked for a non-M5 pod
+ALLOWED: HTTP 200
+PASS: M5 tools pod reached the public URL
+
+Readiness cause and fix: the Kubernetes readiness probes defaulted to a 1-second
+timeout, while Orchestrator and Ideation each call multiple downstream health
+endpoints using a 2-second HTTP client timeout. A slow/unready dependency caused
+503/timeouts and removed service endpoints. Set readiness timeoutSeconds=15 on
+the KB, Orchestrator and Ideation deployments. All deployments then reached 1/1.
+
+This is local-cluster command evidence, not screenshots and not hosted-cluster
+or hosted CI/Jenkins evidence.

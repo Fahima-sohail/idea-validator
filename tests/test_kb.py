@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 
 import numpy as np
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from jobs.ingestion.backfill_sources import backfill
-from jobs.ingestion.pipeline import IngestionPipeline, _card_id_for_url, _insert_card_do_nothing, _normalized_name, _record
+from jobs.ingestion.pipeline import IngestionPipeline, _card_id_for_url, _insert_card_do_nothing, _normalized_name, _record, backfill_missing_chunks
 from libs.schemas.models import SearchRequest
 from services.kb.models import Card, CardChunk, CardSource, IngestionRun, KbBase
 from services.kb.service import KnowledgeBase
@@ -191,3 +192,24 @@ def test_backfill_attaches_every_exact_raw_source_match_only(tmp_path):
     with Session(engine) as db:
         links = list(db.scalars(select(CardSource).where(CardSource.card_id == card_id)))
         assert {link.platform for link in links} == {"github", "hn"}
+
+
+def test_backfill_missing_chunks_indexes_existing_cards_with_exact_sources(tmp_path):
+    engine, pipeline, kb = fixture_system(tmp_path)
+    url = "https://github.com/example/existing-card"
+    card_id = _card_id_for_url(url)
+    with Session(engine) as db:
+        db.add(Card(id=card_id, name="Existing Project", normalized_name="existing project",
+                    one_liner="Existing searchable project", full_text="Existing searchable project text.",
+                    published_at=None, niche=None, stage="unknown"))
+        db.add(CardSource(id="src_existing", card_id=card_id, platform="github", url=url,
+                          fetched_at=datetime(2026, 12, 4, tzinfo=timezone.utc)))
+        db.commit()
+
+    result = backfill_missing_chunks(pipeline)
+
+    assert result == {"cards_indexed": 1, "chunks_indexed": 1, "cards_without_source": 0}
+    found = kb.search(SearchRequest(query="existing searchable project", limit=5))
+    assert found.evidence[0].evidence_id == f"{card_id}#c1"
+    assert found.evidence[0].url == url
+    assert backfill_missing_chunks(pipeline) == {"cards_indexed": 0, "chunks_indexed": 0, "cards_without_source": 0}

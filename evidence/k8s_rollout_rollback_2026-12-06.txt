@@ -1,0 +1,36 @@
+Gateway rolling update and rollback evidence
+UTC 2026-12-06 06:39:46
+Before: current image and rollout revision
+19 ghcr.io/fahima-sohail/idea-validator/gateway:0cb436737bb86c952d53f725616333b9e7062487
+Create a same-image rollout to exercise the rollout path
+deployment.apps/gateway restarted
+Waiting for deployment spec update to be observed...
+Waiting for deployment "gateway" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "gateway" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "gateway" rollout to finish: 1 old replicas are pending termination...
+deployment "gateway" successfully rolled out
+deployment.apps/gateway
+REVISION  CHANGE-CAUSE
+3         <none>
+4         <none>
+9         <none>
+10        <none>
+13        <none>
+18        <none>
+19        <none>
+20        <none>
+
+Roll back the evidence-only restart to the previous valid image revision
+Warning: resource deployments/gateway was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/gateway rolled back
+Waiting for deployment spec update to be observed...
+Waiting for deployment "gateway" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "gateway" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "gateway" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "gateway" rollout to finish: 1 old replicas are pending termination...
+deployment "gateway" successfully rolled out
+After rollback: current image and pod readiness
+21 ghcr.io/fahima-sohail/idea-validator/gateway:0cb436737bb86c952d53f725616333b9e7062487
+NAME                       READY   STATUS        RESTARTS   AGE   IP                NODE                    NOMINATED NODE   READINESS GATES
+gateway-5f96c9d785-t7t9r   1/1     Terminating   0          6s    192.168.231.183   idea-validator-worker   <none>           <none>
+gateway-7c6b48db48-zc29v   1/1     Running       0          3s    192.168.231.140   idea-validator-worker   <none>           <none>
