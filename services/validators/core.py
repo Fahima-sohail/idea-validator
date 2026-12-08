@@ -56,6 +56,7 @@ class FeatureComputer:
             feature_set.update({
                 "available_hours": float(profile.get("hours_per_week", 0)) * int(profile.get("weeks_available", 0)),
                 "team_size": int(profile.get("team_size", 1)),
+                "compute": str(profile.get("compute", "")),
                 "skill_overlap": sum(
                     1 for skill in profile.get("skills", [])
                     if re.search(r"\b" + re.escape(str(skill)) + r"\b", idea_text, re.IGNORECASE)
