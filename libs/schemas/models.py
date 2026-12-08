@@ -86,6 +86,8 @@ class CacheWriteResponse(ContractModel):
 class EvidenceItem(ContractModel):
     evidence_id: str
     card_id: str
+    # ADDED: a readable card title lets Discover render retrieved sources without exposing opaque IDs as headings.
+    name: str | None = None
     quote: str
     source: str | None = None
     url: str | None = None

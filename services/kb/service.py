@@ -72,7 +72,7 @@ class KnowledgeBase:
             filtered = list(by_chunk.values())
             filtered.sort(key=lambda value: (-ranks.get(value[0].id, 0.0), value[0].id))
             evidence = [EvidenceItem(
-                evidence_id=chunk.id, card_id=card.id, quote=chunk.text, source=source_name,
+                evidence_id=chunk.id, card_id=card.id, name=card.name, quote=chunk.text, source=source_name,
                 url=(source.url if source is not None else chunk.url or None),
                 retrieved_at=datetime.now(timezone.utc).isoformat(),
             ) for chunk, card, source, source_name in filtered[:request.limit]]

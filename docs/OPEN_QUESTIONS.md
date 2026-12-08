@@ -6,6 +6,7 @@
 - **Project §4 (M6):** The project requires retrieval quality on at least 20 hand-written queries but does not give a ranking formula. Implemented vector plus FTS5 reciprocal rank fusion. A provisional 20-query functional run exists, but its queries were authored by Codex and its corpus is only 10 GitHub cards; the team should review the queries and repeat on a representative corpus before calling quality measured.
 - **Project §4 (M6i):** The target is at least 1,500 cards from at least 3 sources. Current raw snapshot contains only 10 GitHub rows. HN requests are denied by the M5 robots policy and Product Hunt returned HTTP 401; successful collection requires a valid `PRODUCTHUNT_TOKEN` and a permitted official-source path for HN. No cards were fabricated.
 - **Guide §2 and Project §4 (M6i):** Chosen model BAAI/bge-small-en-v1.5 is listed by FastEmbed as 384-dimensional and 0.067 GB. A real embedding attempt failed because this environment cannot resolve `huggingface.co`; the model must be downloaded into ignored `.cache/fastembed` on a network-enabled machine before production ingestion/search readiness can be verified. See `docs/decisions/001-kb-stack.md`.
+- **Guide §2 (evidence item) and Project §5.2:** Added `name` to M6 evidence responses so Discover can show a readable title. M9 now counts only URL-backed records and excludes the `partner_checkpoint` import label from platform totals; verify future source labels always identify actual publishing platforms.
 
 ## Partner checkpoint retrieval (2026-12-06)
 
@@ -129,3 +130,7 @@
 ## P1-14 partial checkpoint (2026-12-05)
 
 - **Guide §6.1:** The pushed DRAFT checkpoint contains 264 JSONL examples from 44 real KB cards; all 264 have `checked: false`, with 228 train and 36 test rows. These counts come from parsing `finetune/data/draft.jsonl` on 2026-12-05. The 300-example minimum is short by 36, and the student's requested 60 hand-checked test examples exceed the current 36 test rows. This checkpoint is suitable for Person 2 to prepare or smoke-test the fine-tuning pipeline only; it is not the completed or reviewed dataset. Actual fine-tuning has not been run.
+
+# Discover request timeout
+
+- Guide/Project do not specify request timeouts for Discover. The gateway timeout is configurable and defaults to 420 seconds; M8 model steps default to 120 seconds (the generic tool-step deadline was 8 seconds, shorter than hosted model requests) and a nested validation call defaults to 260 seconds. These settings allow the multi-step workflow to finish but do not remove hosted-provider rate limits; repeated upstream 429 responses can still fail a run. Revisit if the course spec or deployment platform defines stricter deadlines.

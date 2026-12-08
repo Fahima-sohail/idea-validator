@@ -114,9 +114,10 @@ function drawCard(title, data) {
 function drawEvidence(item) {
   const element = document.createElement("article");
   element.className = "card";
-  addText(element, "h3", item.card_id || "Retrieved source");
+  addText(element, "h3", item.name || "Retrieved source");
   addText(element, "p", `Evidence ID: ${item.evidence_id}`);
-  addText(element, "p", `Source recorded in this dataset: ${item.source || "unspecified"}`);
+  const sourceLabels = { github: "GitHub", hn: "Hacker News", producthunt: "Product Hunt", partner_checkpoint: "Partner checkpoint excerpt" };
+  addText(element, "p", `Source: ${sourceLabels[item.source] || item.source || "unspecified"}`);
   addText(element, "blockquote", item.quote || "No quote was returned.");
   if (item.url) {
     const link = document.createElement("a");
@@ -195,8 +196,9 @@ function renderVerdict(data) {
   if (data.status === "failed" || data.error) {
     addText(panel, "p", `Workflow error: ${data.error || "No error detail returned by the service."}`);
   }
-  if (verdict.score !== undefined) addText(panel, "p", `Weighted score: ${verdict.score}`);
-  if (verdict.confidence !== undefined) addText(panel, "p", `Confidence: ${verdict.confidence}`);
+  const scoreUnavailable = verdict.gates?.scoring === "unknown";
+  if (verdict.score !== undefined) addText(panel, "p", `Weighted score: ${scoreUnavailable ? "Not computed" : verdict.score}`);
+  if (verdict.confidence !== undefined) addText(panel, "p", `Confidence: ${scoreUnavailable ? "Not computed" : verdict.confidence}`);
   if (verdict.stability) addText(panel, "p", `Stability: ${verdict.stability}`);
   if (card.cost_usd !== undefined) addText(panel, "p", `Run spend: $${card.cost_usd}`);
 
@@ -435,8 +437,15 @@ $("discover").addEventListener("submit", async event => {
     $("retrieved-limits").hidden = !evidence.some(item => item.source === "partner_checkpoint");
     if (result.status === "failed") {
       const detail = result.error || "The Discover workflow failed without an error detail.";
-      $("discover-results").replaceChildren(drawCard("Discover failed", { status: result.status, detail }));
-      message(`Discover failed: ${detail}`, true);
+      if (evidence.length) {
+        $("discover-results").replaceChildren(drawCard("Evidence retrieved; idea generation did not finish", {
+          detail: `The knowledge base returned ${evidence.length} source excerpts, but a later Discover step failed (${detail}). The evidence below is still available to inspect.`,
+        }));
+        message(`Retrieved ${evidence.length} evidence excerpts; idea generation stopped: ${detail}.`, true);
+      } else {
+        $("discover-results").replaceChildren(drawCard("Discover failed", { status: result.status, detail }));
+        message(`Discover failed: ${detail}`, true);
+      }
     } else if (result.status === "awaiting_approval") {
       message(result.question || "Discover is waiting for approval.");
     } else if (rows.length === 0) {

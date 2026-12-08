@@ -206,7 +206,11 @@ async def discover(request: DiscoverRequest, user_id: str = Depends(current_user
     profile = await _profile(user_id)
     if profile is None:
         raise HTTPException(status_code=409, detail="save a profile before Discover")
-    result = await _request("IDEATION_BASE_URL", "http://ideation:8000", "/discover", "POST", {**request.model_dump(mode="json"), "profile": profile})
+    result = await _request(
+        "IDEATION_BASE_URL", "http://ideation:8000", "/discover", "POST",
+        {**request.model_dump(mode="json"), "profile": profile},
+        timeout=float(os.environ.get("GATEWAY_DISCOVER_TIMEOUT_SECONDS", "300")),
+    )
     _run_results[result["run_id"]] = {"kind": "discover", **result}
     return result
 
