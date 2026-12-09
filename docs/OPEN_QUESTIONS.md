@@ -6,6 +6,8 @@
 - **Project §4 (M6):** The project requires retrieval quality on at least 20 hand-written queries but does not give a ranking formula. Implemented vector plus FTS5 reciprocal rank fusion. A provisional 20-query functional run exists, but its queries were authored by Codex and its corpus is only 10 GitHub cards; the team should review the queries and repeat on a representative corpus before calling quality measured.
 - **Project §4 (M6i):** The target is at least 1,500 cards from at least 3 sources. Current raw snapshot contains only 10 GitHub rows. HN requests are denied by the M5 robots policy and Product Hunt returned HTTP 401; successful collection requires a valid `PRODUCTHUNT_TOKEN` and a permitted official-source path for HN. No cards were fabricated.
 - **Guide §2 and Project §4 (M6i):** Chosen model BAAI/bge-small-en-v1.5 is listed by FastEmbed as 384-dimensional and 0.067 GB. A real embedding attempt failed because this environment cannot resolve `huggingface.co`; the model must be downloaded into ignored `.cache/fastembed` on a network-enabled machine before production ingestion/search readiness can be verified. See `docs/decisions/001-kb-stack.md`.
+- **Guide §2 (evidence item) and Project §5.2:** Added `name` to M6 evidence responses so Discover can show a readable title. M9 now counts only URL-backed records and excludes the `partner_checkpoint` import label from platform totals; verify future source labels always identify actual publishing platforms.
+- **Project §§4–5.2:** M11 requires an estimated build-hours value and a same-user duplicate assessment, but the spec does not define how to calculate either. `FeatureComputer` currently does not produce `estimated_hours` or `duplicate_found`. Choice: keep those gates `unknown` until the team defines and records a defensible estimator/assessment; do not invent values. The feasibility feature set now includes the profile's stated `compute` field, which was previously omitted.
 
 ## Partner checkpoint retrieval (2026-12-06)
 
@@ -129,3 +131,23 @@
 ## P1-14 partial checkpoint (2026-12-05)
 
 - **Guide §6.1:** The pushed DRAFT checkpoint contains 264 JSONL examples from 44 real KB cards; all 264 have `checked: false`, with 228 train and 36 test rows. These counts come from parsing `finetune/data/draft.jsonl` on 2026-12-05. The 300-example minimum is short by 36, and the student's requested 60 hand-checked test examples exceed the current 36 test rows. This checkpoint is suitable for Person 2 to prepare or smoke-test the fine-tuning pipeline only; it is not the completed or reviewed dataset. Actual fine-tuning has not been run.
+
+# Discover request timeout
+
+- Guide/Project do not specify request timeouts for Discover. The gateway timeout is configurable and defaults to 420 seconds; M8 model steps default to 120 seconds (the generic tool-step deadline was 8 seconds, shorter than hosted model requests) and a nested validation call defaults to 260 seconds. These settings allow the multi-step workflow to finish but do not remove hosted-provider rate limits; repeated upstream 429 responses can still fail a run. Revisit if the course spec or deployment platform defines stricter deadlines.
+
+## M8 transient M5 errors
+
+- **Project §3.2 / Guide §3 (M5 and M8):** The spec does not define retry counts or delays for temporary M5/upstream errors during the skeptic model call. After a live run received repeated Groq HTTP 429 responses, M8 was changed to allow five bounded retries for 429 (honoring `Retry-After`, capped at 60 seconds), alongside four total attempts for HTTP 502/503/504 and transport failures. The M8 stage deadline is configurable and defaults to 140 seconds so a provider reset can be honored within the outer validation deadline. These retries cannot override a provider quota; confirm operational defaults with the deployment limits.
+
+## Hosted scorer concurrency
+
+- **Project §4 (M9) / Guide §3:** The spec requires four parallel scorers but does not set a hosted-provider concurrency limit. The M9 service now allows up to three concurrent hosted fallback calls (configurable with `VALIDATORS_HOSTED_SCORE_CONCURRENCY`) to reduce queue timeouts; upstream rate limits can still cause a dimension to abstain. Confirm this cap against the hosted provider's current limits.
+
+## Claim-support rule
+
+- **Project §4 (M12) / Guide §3:** The spec requires M12 to decide whether a claim is supported but does not define an entailment method. The current deterministic check requires all non-stopword claim terms (with the common `devs`/`developers` equivalent), exact evidence-ID existence, and quote membership; it fails closed on negation mismatch. This is intentionally conservative and is not a full natural-language entailment model; review representative challenge examples before treating it as a general-purpose fact checker.
+
+## Provider usage telemetry
+
+- **Guide §2.3 and §7:** Trace fields include model, token counts, and cost, but provider response-to-trace mapping is not specified. M9 and M8 now pass through provider-reported prompt/completion tokens, model, and only explicit `cost_usd`. If the provider omits usage or cost, the UI reports it as unreported; previous traces cannot be backfilled.

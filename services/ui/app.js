@@ -114,9 +114,10 @@ function drawCard(title, data) {
 function drawEvidence(item) {
   const element = document.createElement("article");
   element.className = "card";
-  addText(element, "h3", item.card_id || "Retrieved source");
+  addText(element, "h3", item.name || "Retrieved source");
   addText(element, "p", `Evidence ID: ${item.evidence_id}`);
-  addText(element, "p", `Source recorded in this dataset: ${item.source || "unspecified"}`);
+  const sourceLabels = { github: "GitHub", hn: "Hacker News", producthunt: "Product Hunt", partner_checkpoint: "Partner checkpoint excerpt" };
+  addText(element, "p", `Source: ${sourceLabels[item.source] || item.source || "unspecified"}`);
   addText(element, "blockquote", item.quote || "No quote was returned.");
   if (item.url) {
     const link = document.createElement("a");
@@ -184,6 +185,7 @@ async function challengeClaim(claim, evidenceId) {
 
 function renderVerdict(data) {
   const card = data.verdict_card || data.result || data;
+  const isPreliminary = data.status === "failed" && Boolean(data.verdict_card);
   const verdict = typeof card.verdict === "object" ? card.verdict : card;
   evidenceById = Object.fromEntries((card.evidence || data.evidence || []).map(item => [item.evidence_id, item]));
   const host = $("verdict");
@@ -191,12 +193,15 @@ function renderVerdict(data) {
   $("verdict-empty").hidden = true;
   const panel = document.createElement("article");
   panel.className = "card";
-  addText(panel, "h3", `Verdict: ${verdict.verdict || data.status || "not returned"}`);
+  addText(panel, "h3", `${isPreliminary ? "Preliminary verdict (workflow incomplete)" : "Verdict"}: ${verdict.verdict || data.status || "not returned"}`);
   if (data.status === "failed" || data.error) {
-    addText(panel, "p", `Workflow error: ${data.error || "No error detail returned by the service."}`);
+    addText(panel, "p", isPreliminary
+      ? `A later workflow step failed (${data.error || "no error detail"}); this preliminary result does not include completed claim challenges.`
+      : `Workflow error: ${data.error || "No error detail returned by the service."}`);
   }
-  if (verdict.score !== undefined) addText(panel, "p", `Weighted score: ${verdict.score}`);
-  if (verdict.confidence !== undefined) addText(panel, "p", `Confidence: ${verdict.confidence}`);
+  const scoreUnavailable = verdict.gates?.scoring === "unknown";
+  if (verdict.score !== undefined) addText(panel, "p", `Weighted score: ${scoreUnavailable ? "Not computed" : verdict.score}`);
+  if (verdict.confidence !== undefined) addText(panel, "p", `Confidence: ${scoreUnavailable ? "Not computed" : verdict.confidence}`);
   if (verdict.stability) addText(panel, "p", `Stability: ${verdict.stability}`);
   if (card.cost_usd !== undefined) addText(panel, "p", `Run spend: $${card.cost_usd}`);
 
@@ -320,13 +325,18 @@ function renderApproval(data) {
 }
 
 function showLiveEvent(record) {
+  const isModelCall = record.kind === "llm_call";
+  const tokensUnreported = isModelCall && !record.tokens_in && !record.tokens_out;
+  const costUnreported = isModelCall && !record.cost_usd;
   const details = {
     agent: record.agent,
     tool: record.tool,
     kind: record.kind,
-    cost_usd: record.cost_usd,
-    tokens_in: record.tokens_in,
-    tokens_out: record.tokens_out,
+    model: record.model || "not recorded",
+    latency_ms: record.latency_ms,
+    cost_usd: costUnreported ? "not reported" : record.cost_usd,
+    tokens_in: tokensUnreported ? "not reported" : record.tokens_in,
+    tokens_out: tokensUnreported ? "not reported" : record.tokens_out,
     cache_hit: record.cache_hit,
     error: record.error,
   };
@@ -435,8 +445,15 @@ $("discover").addEventListener("submit", async event => {
     $("retrieved-limits").hidden = !evidence.some(item => item.source === "partner_checkpoint");
     if (result.status === "failed") {
       const detail = result.error || "The Discover workflow failed without an error detail.";
-      $("discover-results").replaceChildren(drawCard("Discover failed", { status: result.status, detail }));
-      message(`Discover failed: ${detail}`, true);
+      if (evidence.length) {
+        $("discover-results").replaceChildren(drawCard("Evidence retrieved; idea generation did not finish", {
+          detail: `The knowledge base returned ${evidence.length} source excerpts, but a later Discover step failed (${detail}). The evidence below is still available to inspect.`,
+        }));
+        message(`Retrieved ${evidence.length} evidence excerpts; idea generation stopped: ${detail}.`, true);
+      } else {
+        $("discover-results").replaceChildren(drawCard("Discover failed", { status: result.status, detail }));
+        message(`Discover failed: ${detail}`, true);
+      }
     } else if (result.status === "awaiting_approval") {
       message(result.question || "Discover is waiting for approval.");
     } else if (rows.length === 0) {
@@ -468,6 +485,13 @@ $("validate").addEventListener("submit", async event => {
     const result = await call("/validate", { method: "POST", body: JSON.stringify({ idea: lastIdea, profile: lastProfile }) });
     activeRun = result.run_id;
     renderVerdict(result);
+    if (result.status === "failed") {
+      message(result.verdict_card
+        ? "Validation returned a preliminary verdict, but a later workflow step failed. See the verdict details."
+        : `Validation failed before a verdict was returned (${result.error || "unknown error"}).`, true);
+    } else {
+      message("Validation completed. See the verdict details.");
+    }
     routePage("verdict");
     followRun(result.run_id);
   } catch (error) { message(error.message, true); }

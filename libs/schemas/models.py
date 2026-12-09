@@ -86,6 +86,8 @@ class CacheWriteResponse(ContractModel):
 class EvidenceItem(ContractModel):
     evidence_id: str
     card_id: str
+    # ADDED: a readable card title lets Discover render retrieved sources without exposing opaque IDs as headings.
+    name: str | None = None
     quote: str
     source: str | None = None
     url: str | None = None
@@ -265,6 +267,8 @@ class ValidationResponse(ContractModel):
     features: dict[str, Any]
     # ADDED: disclose when local scoring fell back to a hosted provider.
     fallbacks: list[dict[str, str]] = Field(default_factory=list)
+    # ADDED: propagate provider-reported token/cost usage into M13; values remain explicitly unreported if absent.
+    usage: dict[str, Any] = Field(default_factory=dict)
 
 
 class CriticInputRequest(ContractModel):

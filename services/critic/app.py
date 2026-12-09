@@ -14,7 +14,7 @@ from libs.schemas import (
     CriticInputRequest, CriticInputResponse, IdeaCard,
 )
 from services.critic.approvals import ApprovalGate
-from services.critic.guardrails import injection_detected, input_rail, quote_matches
+from services.critic.guardrails import claim_terms_supported, injection_detected, input_rail, quote_matches
 
 app = FastAPI(title="M12 critic")
 approval_gate = ApprovalGate()
@@ -41,13 +41,15 @@ def check_claim(claim: Any, evidence: dict[str, dict[str, Any]]) -> ClaimResult:
     cited = [evidence.get(item) for item in claim.evidence_ids]
     exists = bool(cited) and all(item is not None for item in cited)
     matches = exists and all(quote_matches(claim.quote, str(item.get("quote", ""))) for item in cited if item)
+    claim_matches = exists and all(claim_terms_supported(claim.claim, str(item.get("quote", ""))) for item in cited if item)
     poisoned = any(injection_detected(str(item.get("quote", ""))) for item in cited if item)
-    supported = bool(exists and matches)
+    supported = bool(exists and matches and claim_matches)
     reason = (
-        "all cited evidence ids exist and contain the quote"
+        "all cited evidence IDs exist, contain the supplied quote, and include the claim's key terms"
         if supported else
         "one or more cited evidence ids do not exist" if not exists else
-        "quoted text did not match every cited evidence item"
+        "quoted text did not match every cited evidence item" if not matches else
+        "the cited text does not support all key terms in the claim"
     )
     if poisoned:
         reason += "; injection-like text was detected and treated as data"

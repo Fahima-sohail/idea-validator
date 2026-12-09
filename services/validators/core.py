@@ -20,8 +20,15 @@ COMPLAINT_TERMS = ("slow", "broken", "hard to", "pain", "problem", "fails", "mis
 @dataclass
 class FeatureComputer:
     def compute(self, evidence: list[dict[str, Any]], idea_text: str, profile: dict[str, Any] | None) -> dict[str, Any]:
-        sources = {str(item.get("card_id") or str(item.get("evidence_id", "")).split("#", 1)[0]) for item in evidence}
-        platforms = {str(item.get("source", "unknown")).casefold() for item in evidence}
+        # Count only URL-backed sources. Partner checkpoint excerpts have no source URL and
+        # "partner_checkpoint" is an import label, not a publishing platform.
+        sourced = [item for item in evidence if str(item.get("url") or "").strip()]
+        sources = {str(item["url"]).strip() for item in sourced}
+        platforms = {
+            str(item.get("source", "")).casefold()
+            for item in sourced
+            if str(item.get("source", "")).strip().casefold() not in {"", "partner_checkpoint", "unknown"}
+        }
         complaint_count = sum(
             any(term in str(item.get("quote", "")).casefold() for term in COMPLAINT_TERMS)
             for item in evidence
@@ -49,6 +56,7 @@ class FeatureComputer:
             feature_set.update({
                 "available_hours": float(profile.get("hours_per_week", 0)) * int(profile.get("weeks_available", 0)),
                 "team_size": int(profile.get("team_size", 1)),
+                "compute": str(profile.get("compute", "")),
                 "skill_overlap": sum(
                     1 for skill in profile.get("skills", [])
                     if re.search(r"\b" + re.escape(str(skill)) + r"\b", idea_text, re.IGNORECASE)

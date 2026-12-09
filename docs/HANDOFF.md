@@ -144,6 +144,8 @@ The Validate smoke request was synthetic and returned no verdict. At that record
 - M14 foundation includes Kind/Calico manifests, NetworkPolicy tests, GitHub Actions, Jenkins, and a runbook. Local cluster readiness, Calico egress behavior, and rollout/undo plumbing were verified on 2026-12-06. Hosted CI/Jenkins state and submission screenshots have not been verified/captured in this session.
 - M2 service and versioned cache endpoints are implemented; M3 verdict and M6 retrieval do not yet call the cache. M1 account/profile integration must be verified end to end.
 - M12 approval persistence and M3 version-2 snapshots remain process-local until their M2 repositories are wired.
+- STUB: Gateway History now includes both Validate and Discover results, but the list is still process-local and is lost when Gateway restarts; durable idea/run history still needs the M2 repository.
+- STUB: M12 Challenge now exact-fetches cited IDs and conservatively checks claim terms against the quoted evidence; it is not a full semantic entailment model, so general claim-check accuracy still needs reviewed examples.
 - M1 answer/approval resume, idea version lookup and comparison routes currently return 501 where the corresponding contracts/backends are not implemented.
 - The raw source snapshot has 10 GitHub rows and no successful HN/Product Hunt rows; it is not a KB or 1,500 idea cards. The live M6 index currently contains 10 cards, as recorded in the latest verified state above. HN is denied by M5 robots checks and Product Hunt needs a valid API token; do not bypass robots.
 

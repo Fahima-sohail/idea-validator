@@ -109,13 +109,13 @@ class ValidateWorkflow:
                      cache_hit: bool = False,
                      prompt_versions: dict[str, str] | None = None,
                      pages: int = 0, tokens_in: int = 0, tokens_out: int = 0,
-                     cost_usd: float = 0.0) -> None:
+                     cost_usd: float = 0.0, model: str | None = None) -> None:
         self._step_id += 1
         record = TraceRecord(
             run_id=self._run_id, step_id=self._step_id, parent_step=self._parent_step,
             agent=agent, kind=kind, tool=tool, input=input_data, output=output_data,
             tokens_in=tokens_in, tokens_out=tokens_out, cost_usd=cost_usd,
-            latency_ms=latency_ms, retries=retries, cache_hit=cache_hit,
+            latency_ms=latency_ms, retries=retries, model=model, cache_hit=cache_hit,
             error=error, ts=datetime.now(timezone.utc).isoformat(), pages=pages,
             signals=signals or [], prompt_versions=prompt_versions or {},
         )
@@ -146,6 +146,11 @@ class ValidateWorkflow:
         prompt_versions = getattr(self.skeptic, "prompt_versions", {}) if agent == "skeptic" else {}
         pages_used = int(result_data.get("pages", pages)) if isinstance(result_data, dict) else pages
         usage = result_data.get("usage", {}) if isinstance(result_data, dict) else {}
+        model = usage.get("model") if isinstance(usage, dict) else None
+        if agent == "skeptic":
+            runner = getattr(self.skeptic, "runner", None)
+            usage = getattr(runner, "last_usage", {}) or {}
+            model = getattr(runner, "last_model", None)
         signals = []
         if isinstance(result_data, dict):
             claims = result_data.get("claims", [])
@@ -157,7 +162,7 @@ class ValidateWorkflow:
                           tokens_out=int(usage.get("tokens_out", 0)),
                           cost_usd=float(usage.get("cost_usd", 0)), signals=signals,
                           cache_hit=bool(result_data.get("cache_hit", False)) if isinstance(result_data, dict) else False,
-                          prompt_versions=prompt_versions)
+                          prompt_versions=prompt_versions, model=model)
         return result
 
     async def run(self, idea: IdeaCard, profile: StudentProfile, *, run_id: str | None = None,
@@ -242,7 +247,8 @@ class ValidateWorkflow:
         except BudgetStopped:
             return WorkflowResult(self._run_id, "awaiting_approval", question="Run budget reached. Approve an increased budget to continue.")
         except Exception as exc:
-            return WorkflowResult(self._run_id, "failed", error=type(exc).__name__)
+            partial = self._preliminary_card(idea) if self._snapshot.preliminary_verdict else None
+            return WorkflowResult(self._run_id, "failed", verdict_card=partial, error=type(exc).__name__)
 
     async def run_version2(self, previous_run_id: str, idea: IdeaCard, profile: StudentProfile,
                            changed_fields: set[str], *, verdict_config: dict[str, Any] | None = None) -> WorkflowResult:
@@ -328,4 +334,20 @@ class ValidateWorkflow:
         except BudgetStopped:
             return WorkflowResult(self._run_id, "awaiting_approval", question="Run budget reached. Approve an increased budget to continue.")
         except Exception as exc:
-            return WorkflowResult(self._run_id, "failed", error=type(exc).__name__)
+            partial = self._preliminary_card(idea, snapshot, version=2) if snapshot.preliminary_verdict else None
+            return WorkflowResult(self._run_id, "failed", verdict_card=partial, error=type(exc).__name__)
+
+    def _preliminary_card(self, idea: IdeaCard, snapshot: WorkflowSnapshot | None = None,
+                          *, version: int = 1) -> dict[str, Any]:
+        """Keep a computed M11 result visible if a later workflow stage fails."""
+        state = snapshot or self._snapshot
+        return {
+            "run_id": self._run_id, "version": version, "cost_usd": self._run_cost,
+            "idea": idea.model_dump(mode="json"),
+            "verdict": state.preliminary_verdict,
+            "scores": state.validation.get("scores", []),
+            "features": state.validation.get("features", {}),
+            "scoring_fallbacks": state.validation.get("fallbacks", []),
+            "evidence": [item.model_dump(mode="json") for item in state.evidence],
+            "accepted_objections": [],
+        }

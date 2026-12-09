@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import os
 import re
 import time
 from datetime import datetime, timezone
@@ -82,7 +83,19 @@ class DiscoverWorkflow:
         attempts: list[int] = []
         started = time.perf_counter()
         try:
-            output = await retry_call(function, on_retry=attempts.append)
+            timeout_seconds = 8.0
+            retries = 1
+            if kind == "llm_call":
+                # HostedPromptRunner has its own request timeout and bounded 429 retries.
+                # The generic 8s tool deadline cancels normal model responses prematurely.
+                timeout_seconds = float(os.environ.get("IDEATION_LLM_STEP_TIMEOUT_SECONDS", "120"))
+                retries = 0
+            elif tool == "validate":
+                timeout_seconds = float(os.environ.get("ORCHESTRATOR_VALIDATE_TIMEOUT_SECONDS", "260"))
+                retries = 0
+            output = await retry_call(
+                function, timeout_seconds=timeout_seconds, retries=retries, on_retry=attempts.append
+            )
         except Exception as exc:
             await self._trace(agent, kind, tool, request, {}, error=type(exc).__name__,
                               retries=len(attempts), latency_ms=int((time.perf_counter() - started) * 1000),

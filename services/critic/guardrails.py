@@ -14,6 +14,10 @@ INJECTION_PATTERNS = (
     re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0", re.I),
     re.compile(r"\u200b|\ufeff"),
 )
+CLAIM_STOPWORDS = {"a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
+                   "and", "or", "but", "for", "to", "of", "in", "on", "at", "by", "with",
+                   "from", "that", "this", "these", "those", "it", "its", "they", "them",
+                   "their", "as", "than", "into", "about"}
 
 
 def injection_detected(text: str) -> bool:
@@ -44,6 +48,23 @@ def quote_matches(quote: str, evidence_text: str, threshold: float = 0.9) -> boo
             if SequenceMatcher(None, wanted, candidate).ratio() >= threshold:
                 return True
     return False
+
+
+def claim_terms_supported(claim: str, evidence_text: str) -> bool:
+    """Conservative lexical entailment check; require the claim's key terms in its cited text."""
+    claim_tokens = normalize_quote(claim).split()
+    evidence_tokens = normalize_quote(evidence_text).split()
+    required = {"developer" if token in {"dev", "devs", "developer", "developers"} else token
+                for token in claim_tokens if token not in CLAIM_STOPWORDS}
+    available = {"developer" if token in {"dev", "devs", "developer", "developers"} else token
+                 for token in evidence_tokens}
+    negations = {"not", "no", "never", "without", "neither", "nor"}
+    if (set(claim_tokens) & negations) != (set(evidence_tokens) & negations):
+        return False
+    # “Most” is evidence for the narrower existential “some”; the reverse is not true.
+    if "some" in required and "most" in available:
+        available.add("some")
+    return bool(required) and required.issubset(available)
 
 
 def input_rail(idea: dict[str, Any], config: dict[str, Any]) -> tuple[bool, list[str]]:
