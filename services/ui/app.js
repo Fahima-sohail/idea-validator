@@ -480,6 +480,13 @@ $("validate").addEventListener("submit", async event => {
     const result = await call("/validate", { method: "POST", body: JSON.stringify({ idea: lastIdea, profile: lastProfile }) });
     activeRun = result.run_id;
     renderVerdict(result);
+    if (result.status === "failed") {
+      message(result.verdict_card
+        ? "Validation returned a preliminary verdict, but a later workflow step failed. See the verdict details."
+        : `Validation failed before a verdict was returned (${result.error || "unknown error"}).`, true);
+    } else {
+      message("Validation completed. See the verdict details.");
+    }
     routePage("verdict");
     followRun(result.run_id);
   } catch (error) { message(error.message, true); }
