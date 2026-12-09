@@ -51,16 +51,25 @@ class HostedPromptRunner:
         async with httpx.AsyncClient(timeout=timeout + 5) as client:
             if m5:
                 for attempt in range(4):
-                    fetched = await client.post(f"{m5}/fetch", json={
-                        "url": f"{base}/chat/completions", "run_id": run_id or "m8-standalone",
-                        "method": "POST", "body": body, "timeout_seconds": timeout,
-                    })
+                    try:
+                        fetched = await client.post(f"{m5}/fetch", json={
+                            "url": f"{base}/chat/completions", "run_id": run_id or "m8-standalone",
+                            "method": "POST", "body": body, "timeout_seconds": timeout,
+                        })
+                    except httpx.TransportError:
+                        if attempt == 3:
+                            raise
+                        await asyncio.sleep(2 ** attempt)
+                        continue
                     if fetched.status_code == 429 and attempt < 3:
                         try:
                             delay = min(60.0, max(1.0, float(fetched.headers.get("Retry-After", "5"))))
                         except ValueError:
                             delay = 5.0
                         await asyncio.sleep(delay)
+                        continue
+                    if fetched.status_code in {502, 503, 504} and attempt < 3:
+                        await asyncio.sleep(2 ** attempt)
                         continue
                     fetched.raise_for_status()
                     envelope = fetched.json()

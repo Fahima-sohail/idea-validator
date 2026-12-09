@@ -185,6 +185,7 @@ async function challengeClaim(claim, evidenceId) {
 
 function renderVerdict(data) {
   const card = data.verdict_card || data.result || data;
+  const isPreliminary = data.status === "failed" && Boolean(data.verdict_card);
   const verdict = typeof card.verdict === "object" ? card.verdict : card;
   evidenceById = Object.fromEntries((card.evidence || data.evidence || []).map(item => [item.evidence_id, item]));
   const host = $("verdict");
@@ -192,9 +193,11 @@ function renderVerdict(data) {
   $("verdict-empty").hidden = true;
   const panel = document.createElement("article");
   panel.className = "card";
-  addText(panel, "h3", `Verdict: ${verdict.verdict || data.status || "not returned"}`);
+  addText(panel, "h3", `${isPreliminary ? "Preliminary verdict (workflow incomplete)" : "Verdict"}: ${verdict.verdict || data.status || "not returned"}`);
   if (data.status === "failed" || data.error) {
-    addText(panel, "p", `Workflow error: ${data.error || "No error detail returned by the service."}`);
+    addText(panel, "p", isPreliminary
+      ? `A later workflow step failed (${data.error || "no error detail"}); this preliminary result does not include completed claim challenges.`
+      : `Workflow error: ${data.error || "No error detail returned by the service."}`);
   }
   const scoreUnavailable = verdict.gates?.scoring === "unknown";
   if (verdict.score !== undefined) addText(panel, "p", `Weighted score: ${scoreUnavailable ? "Not computed" : verdict.score}`);

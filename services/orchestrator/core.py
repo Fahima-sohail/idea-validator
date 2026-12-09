@@ -242,7 +242,8 @@ class ValidateWorkflow:
         except BudgetStopped:
             return WorkflowResult(self._run_id, "awaiting_approval", question="Run budget reached. Approve an increased budget to continue.")
         except Exception as exc:
-            return WorkflowResult(self._run_id, "failed", error=type(exc).__name__)
+            partial = self._preliminary_card(idea) if self._snapshot.preliminary_verdict else None
+            return WorkflowResult(self._run_id, "failed", verdict_card=partial, error=type(exc).__name__)
 
     async def run_version2(self, previous_run_id: str, idea: IdeaCard, profile: StudentProfile,
                            changed_fields: set[str], *, verdict_config: dict[str, Any] | None = None) -> WorkflowResult:
@@ -328,4 +329,20 @@ class ValidateWorkflow:
         except BudgetStopped:
             return WorkflowResult(self._run_id, "awaiting_approval", question="Run budget reached. Approve an increased budget to continue.")
         except Exception as exc:
-            return WorkflowResult(self._run_id, "failed", error=type(exc).__name__)
+            partial = self._preliminary_card(idea, snapshot, version=2) if snapshot.preliminary_verdict else None
+            return WorkflowResult(self._run_id, "failed", verdict_card=partial, error=type(exc).__name__)
+
+    def _preliminary_card(self, idea: IdeaCard, snapshot: WorkflowSnapshot | None = None,
+                          *, version: int = 1) -> dict[str, Any]:
+        """Keep a computed M11 result visible if a later workflow stage fails."""
+        state = snapshot or self._snapshot
+        return {
+            "run_id": self._run_id, "version": version, "cost_usd": self._run_cost,
+            "idea": idea.model_dump(mode="json"),
+            "verdict": state.preliminary_verdict,
+            "scores": state.validation.get("scores", []),
+            "features": state.validation.get("features", {}),
+            "scoring_fallbacks": state.validation.get("fallbacks", []),
+            "evidence": [item.model_dump(mode="json") for item in state.evidence],
+            "accepted_objections": [],
+        }
