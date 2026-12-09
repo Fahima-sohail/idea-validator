@@ -310,7 +310,7 @@ async def whatif(idea_id: str, request: WhatIfRequest, email: str = Depends(curr
 @app.get("/ideas")
 def ideas(email: str = Depends(current_user)) -> list[dict[str, Any]]:
     del email
-    return [result for result in _run_results.values() if result.get("kind") == "discover"]
+    return [result for result in _run_results.values() if result.get("kind") in {"discover", "validate"}]
 
 
 @app.get("/ideas/{idea_id}/versions")

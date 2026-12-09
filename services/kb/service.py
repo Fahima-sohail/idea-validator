@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -37,13 +38,21 @@ class KnowledgeBase:
         return list(self.encoder.query_embed(query))[0]
 
     def search(self, request: SearchRequest) -> SearchResponse:
-        vector_ranked = self.vector_store.search_vector(self._query_vector(request.query), max(50, request.limit * 5))
-        lexical_ranked = self.vector_store.search_text(request.query, max(50, request.limit * 5))
-        ranks: dict[str, float] = {}
-        for rank, (key, _) in enumerate(vector_ranked, start=1):
-            ranks[key] = ranks.get(key, 0.0) + 1 / (60 + rank)
-        for rank, (key, _) in enumerate(lexical_ranked, start=1):
-            ranks[key] = ranks.get(key, 0.0) + 1 / (60 + rank)
+        query_parts = request.query.split()
+        exact_ids = [part for part in query_parts if re.fullmatch(r"card_[0-9a-f]{24}#c\d+", part)]
+        exact_lookup = bool(exact_ids and len(exact_ids) == len(query_parts))
+        if exact_lookup:
+            # Critic submits evidence IDs, not a semantic query. Resolve those directly so
+            # an indexed chunk is not reported missing just because vector search ranks it out.
+            ranks = {evidence_id: 1.0 for evidence_id in dict.fromkeys(exact_ids)}
+        else:
+            vector_ranked = self.vector_store.search_vector(self._query_vector(request.query), max(50, request.limit * 5))
+            lexical_ranked = self.vector_store.search_text(request.query, max(50, request.limit * 5))
+            ranks: dict[str, float] = {}
+            for rank, (key, _) in enumerate(vector_ranked, start=1):
+                ranks[key] = ranks.get(key, 0.0) + 1 / (60 + rank)
+            for rank, (key, _) in enumerate(lexical_ranked, start=1):
+                ranks[key] = ranks.get(key, 0.0) + 1 / (60 + rank)
         candidate_ids = list(ranks)
         with Session(self.engine) as db:
             rows = db.execute(
@@ -72,10 +81,10 @@ class KnowledgeBase:
             filtered = list(by_chunk.values())
             filtered.sort(key=lambda value: (-ranks.get(value[0].id, 0.0), value[0].id))
             evidence = [EvidenceItem(
-                evidence_id=chunk.id, card_id=card.id, name=card.name, quote=chunk.text, source=source_name,
-                url=(source.url if source is not None else chunk.url or None),
-                retrieved_at=datetime.now(timezone.utc).isoformat(),
-            ) for chunk, card, source, source_name in filtered[:request.limit]]
+                    evidence_id=chunk.id, card_id=card.id, name=card.name, quote=chunk.text, source=source_name,
+                    url=(source.url if source is not None else chunk.url or None),
+                    retrieved_at=datetime.now(timezone.utc).isoformat(),
+            ) for chunk, card, source, source_name in filtered[:max(request.limit, len(exact_ids)) if exact_lookup else request.limit]]
             total_cards = db.scalar(select(func.count(Card.id))) or 0
             source_rows = db.execute(select(CardSource.platform, func.count(CardSource.id)).group_by(CardSource.platform)).all()
             source_counts = {str(key): int(count) for key, count in source_rows}

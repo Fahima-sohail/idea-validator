@@ -139,3 +139,15 @@
 ## M8 transient M5 errors
 
 - **Project §3.2 / Guide §3 (M5 and M8):** The spec does not define retry counts or delays for temporary M5/upstream errors during the skeptic model call. This implementation retries HTTP 502/503/504 and transport failures up to four total attempts with short exponential delays, while retaining the existing `Retry-After` handling for HTTP 429. Confirm these operational defaults if the deployment platform sets its own retry policy.
+
+## Hosted scorer concurrency
+
+- **Project §4 (M9) / Guide §3:** The spec requires four parallel scorers but does not set a hosted-provider concurrency limit. The M9 service now allows up to three concurrent hosted fallback calls (configurable with `VALIDATORS_HOSTED_SCORE_CONCURRENCY`) to reduce queue timeouts; upstream rate limits can still cause a dimension to abstain. Confirm this cap against the hosted provider's current limits.
+
+## Claim-support rule
+
+- **Project §4 (M12) / Guide §3:** The spec requires M12 to decide whether a claim is supported but does not define an entailment method. The current deterministic check requires all non-stopword claim terms (with the common `devs`/`developers` equivalent), exact evidence-ID existence, and quote membership; it fails closed on negation mismatch. This is intentionally conservative and is not a full natural-language entailment model; review representative challenge examples before treating it as a general-purpose fact checker.
+
+## Provider usage telemetry
+
+- **Guide §2.3 and §7:** Trace fields include model, token counts, and cost, but provider response-to-trace mapping is not specified. M9 and M8 now pass through provider-reported prompt/completion tokens, model, and only explicit `cost_usd`. If the provider omits usage or cost, the UI reports it as unreported; previous traces cannot be backfilled.

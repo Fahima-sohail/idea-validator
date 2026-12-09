@@ -33,7 +33,25 @@ class ScriptedRecorder:
 
 
 class HostedPromptRunner:
+    def __init__(self):
+        self.last_usage: dict[str, Any] = {}
+        self.last_model: str | None = None
+
+    def _record_usage(self, response: dict[str, Any]) -> None:
+        usage = response.get("usage") or {}
+        prompt_tokens = usage.get("prompt_tokens", usage.get("input_tokens"))
+        completion_tokens = usage.get("completion_tokens", usage.get("output_tokens"))
+        cost = usage.get("cost_usd")
+        self.last_usage = {}
+        if prompt_tokens is not None and completion_tokens is not None:
+            self.last_usage.update(tokens_in=int(prompt_tokens), tokens_out=int(completion_tokens))
+        if cost is not None:
+            self.last_usage["cost_usd"] = float(cost)
+        self.last_model = response.get("model")
+
     async def complete(self, _agent: str, prompt: str, _version: str, *, run_id: str | None = None) -> str:
+        self.last_usage = {}
+        self.last_model = None
         replay_path = os.environ.get("LLM_REPLAY_FILE")
         if replay_path:
             return ResponseTape(replay_path).replay(prompt)
@@ -75,14 +93,18 @@ class HostedPromptRunner:
                     envelope = fetched.json()
                     if envelope.get("status_code") != 200:
                         raise RuntimeError(f"M5 hosted model returned HTTP {envelope.get('status_code')}")
-                    content = httpx.Response(200, content=envelope["body"], headers={"content-type": "application/json"}).json()["choices"][0]["message"]["content"]
+                    upstream = httpx.Response(200, content=envelope["body"], headers={"content-type": "application/json"}).json()
+                    self._record_usage(upstream)
+                    content = upstream["choices"][0]["message"]["content"]
                     break
                 else:
                     raise RuntimeError("M5 hosted model request was rate-limited after retries")
             else:
                 response = await client.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {api_key}"}, json=body)
                 response.raise_for_status()
-                content = response.json()["choices"][0]["message"]["content"]
+                upstream = response.json()
+                self._record_usage(upstream)
+                content = upstream["choices"][0]["message"]["content"]
         record_path = os.environ.get("LLM_RECORD_FILE")
         if record_path:
             ResponseTape(record_path).record(prompt, content)

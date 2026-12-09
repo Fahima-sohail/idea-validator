@@ -325,13 +325,18 @@ function renderApproval(data) {
 }
 
 function showLiveEvent(record) {
+  const isModelCall = record.kind === "llm_call";
+  const tokensUnreported = isModelCall && !record.tokens_in && !record.tokens_out;
+  const costUnreported = isModelCall && !record.cost_usd;
   const details = {
     agent: record.agent,
     tool: record.tool,
     kind: record.kind,
-    cost_usd: record.cost_usd,
-    tokens_in: record.tokens_in,
-    tokens_out: record.tokens_out,
+    model: record.model || "not recorded",
+    latency_ms: record.latency_ms,
+    cost_usd: costUnreported ? "not reported" : record.cost_usd,
+    tokens_in: tokensUnreported ? "not reported" : record.tokens_in,
+    tokens_out: tokensUnreported ? "not reported" : record.tokens_out,
     cache_hit: record.cache_hit,
     error: record.error,
   };
