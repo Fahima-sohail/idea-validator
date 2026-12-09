@@ -138,7 +138,7 @@
 
 ## M8 transient M5 errors
 
-- **Project §3.2 / Guide §3 (M5 and M8):** The spec does not define retry counts or delays for temporary M5/upstream errors during the skeptic model call. This implementation retries HTTP 502/503/504 and transport failures up to four total attempts with short exponential delays, while retaining the existing `Retry-After` handling for HTTP 429. Confirm these operational defaults if the deployment platform sets its own retry policy.
+- **Project §3.2 / Guide §3 (M5 and M8):** The spec does not define retry counts or delays for temporary M5/upstream errors during the skeptic model call. After a live run received repeated Groq HTTP 429 responses, M8 was changed to allow five bounded retries for 429 (honoring `Retry-After`, capped at 60 seconds), alongside four total attempts for HTTP 502/503/504 and transport failures. The M8 stage deadline is configurable and defaults to 140 seconds so a provider reset can be honored within the outer validation deadline. These retries cannot override a provider quota; confirm operational defaults with the deployment limits.
 
 ## Hosted scorer concurrency
 

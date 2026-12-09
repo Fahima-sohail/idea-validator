@@ -66,9 +66,10 @@ class HostedPromptRunner:
             {"role": "user", "content": prompt},
         ]}
         timeout = float(os.environ.get("LLM_TIMEOUT_SECONDS", "45"))
+        rate_limit_retries = max(0, int(os.environ.get("M8_RATE_LIMIT_RETRIES", "5")))
         async with httpx.AsyncClient(timeout=timeout + 5) as client:
             if m5:
-                for attempt in range(4):
+                for attempt in range(rate_limit_retries + 1):
                     try:
                         fetched = await client.post(f"{m5}/fetch", json={
                             "url": f"{base}/chat/completions", "run_id": run_id or "m8-standalone",
@@ -79,7 +80,7 @@ class HostedPromptRunner:
                             raise
                         await asyncio.sleep(2 ** attempt)
                         continue
-                    if fetched.status_code == 429 and attempt < 3:
+                    if fetched.status_code == 429 and attempt < rate_limit_retries:
                         try:
                             delay = min(60.0, max(1.0, float(fetched.headers.get("Retry-After", "5"))))
                         except ValueError:
