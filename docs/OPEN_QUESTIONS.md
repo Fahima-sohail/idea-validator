@@ -135,3 +135,7 @@
 # Discover request timeout
 
 - Guide/Project do not specify request timeouts for Discover. The gateway timeout is configurable and defaults to 420 seconds; M8 model steps default to 120 seconds (the generic tool-step deadline was 8 seconds, shorter than hosted model requests) and a nested validation call defaults to 260 seconds. These settings allow the multi-step workflow to finish but do not remove hosted-provider rate limits; repeated upstream 429 responses can still fail a run. Revisit if the course spec or deployment platform defines stricter deadlines.
+
+## M8 transient M5 errors
+
+- **Project §3.2 / Guide §3 (M5 and M8):** The spec does not define retry counts or delays for temporary M5/upstream errors during the skeptic model call. This implementation retries HTTP 502/503/504 and transport failures up to four total attempts with short exponential delays, while retaining the existing `Retry-After` handling for HTTP 429. Confirm these operational defaults if the deployment platform sets its own retry policy.
